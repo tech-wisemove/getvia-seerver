@@ -7,6 +7,7 @@ import { refreshProjectBrain, writeProjectBrain } from '../brain/index.js'
 import { buildContext } from '../context/index.js'
 import { MAX_BUILD_REPAIRS } from '../execution/index.js'
 import { planTask, codeTask, debugTask, reviewTask } from './roles.js'
+import { expectedEvidence } from './edits.js'
 import { verifyInBrowser, stopPreviewQuiet } from './browserGate.js'
 import { captureDesignShot, ensureDistinctDesign } from './designGate.js'
 import { exploreDirections } from '../visual/design-explorer/index.js'
@@ -222,7 +223,14 @@ export async function runAgentTask(input = {}) {
     explore,
     projectId,
   })
-  plan.spec = prepared.explore?.chosen || plan.spec
+  const resourceSpec = prepared.explore?.chosen
+  if (resourceSpec && resourceSpec.direction !== plan.spec?.direction) {
+    // Resources picked a different direction: the reviewer must look for the design actually applied.
+    plan.expect = expectedEvidence(prompt, classified.intent, resourceSpec, input.profile || null)
+    const verifyStep = plan.steps.find((step) => step.action === 'verify')
+    if (verifyStep) verifyStep.expect = plan.expect
+  }
+  plan.spec = resourceSpec || plan.spec
   plan.explore = prepared.explore || plan.explore
   plan.resources = prepared.selection
   plan.resourceBrief = prepared.brief
@@ -330,7 +338,7 @@ export async function runAgentTask(input = {}) {
   record(task, 'VERIFY', review.message, { role: 'reviewer', detail: review })
   if (!review.ok) {
     if (task.repairAttempts < MAX_BUILD_REPAIRS) {
-      if (!go('DEBUGGING', { phase: 'REPAIR', role: 'coder', message: 'Review failed; retrying edit.' })) return done(task)
+      // REVIEWING → REPAIRING directly (state machine has no REVIEWING → DEBUGGING edge; same as browserGate).
       if (!go('REPAIRING', { phase: 'REPAIR', role: 'coder', message: 'Review failed; retrying edit.' })) return done(task)
       emitTaskEvent(task, 'REPAIR_STARTED', 'Review failed; retrying edit.')
       task.repairAttempts += 1

@@ -92,11 +92,12 @@ export async function runWebsiteBuild({ job, site, draft, profile, prompt, signa
   let { report } = await validateAndStore({ site, draft, profile, jobId: job._id })
   let repairAttempts = 0
   const maxRepair = getMaxRepairAttempts()
-  while (!report.passed && repairAttempts < maxRepair) {
-    await throwIfCancelled()
-    await onProgress({ status: 'REPAIRING', progress: 90, currentStep: 'validate' })
+  // Repair blocking errors and auto-fixable warnings (e.g. low contrast) even when validation passed.
+  while (repairAttempts < maxRepair) {
     const repair = repairFromValidation(draft.websiteState, report)
     if (!repair.operations.length) break
+    await throwIfCancelled()
+    await onProgress({ status: 'REPAIRING', progress: 90, currentStep: 'validate' })
     await applyChangeSetToDraft({
       site,
       draft,

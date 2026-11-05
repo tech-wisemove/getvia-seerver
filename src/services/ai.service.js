@@ -1,17 +1,7 @@
-import OpenAI from 'openai'
 import { HttpError } from '../middleware/errorHandler.js'
+import { AiErrorCodes, completeChatText, getProductOpenAiClient } from './ai/openaiChat.js'
 
-function getClient() {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    throw new HttpError(503, 'AI is not configured. Set OPENAI_API_KEY on the server.')
-  }
-  return new OpenAI({ apiKey })
-}
-
-function modelName() {
-  return process.env.OPENAI_MODEL || 'gpt-4o-mini'
-}
+const COPY_TEMPERATURE = 0.7
 
 function clamp(s, max) {
   const str = String(s || '').trim()
@@ -147,34 +137,27 @@ function buildPrompt(sectionType, inputData) {
  * Production OpenAI generator used by POST /api/owner/ai/generate.
  * Returns: { sectionType, text, generatedAt }
  */
-async function callModel(client, prompt, systemContent) {
-  const resp = await client.chat.completions.create({
-    model: modelName(),
-    temperature: 0.7,
-    messages: [
-      {
-        role: 'system',
-        content: systemContent,
-      },
-      { role: 'user', content: prompt },
-    ],
+async function callModel(prompt, systemContent) {
+  const { text } = await completeChatText({
+    system: systemContent,
+    user: prompt,
+    temperature: COPY_TEMPERATURE,
+    operation: 'owner_copy',
   })
-
-  return String(resp.choices?.[0]?.message?.content || '').trim()
+  return text
 }
 
-async function generateDescriptionExactly50(client, prompt) {
+async function generateDescriptionExactly50(prompt) {
   const systemContent =
     'You are a senior copywriter for a local business marketplace. Output plain text only. When asked for a word count, match it exactly.'
 
-  let text = await callModel(client, prompt, systemContent)
+  let text = await callModel(prompt, systemContent)
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const wordCount = countWords(text)
     if (wordCount === 50) return text
     if (wordCount > 50) return clampWords(text, 50)
 
     text = await callModel(
-      client,
       `${prompt}\n\nYour previous response was ${wordCount} words. Rewrite the business description so it contains exactly 50 words.`,
       systemContent,
     )
@@ -194,19 +177,24 @@ function postProcessAiText(sectionType, inputData, text) {
 }
 
 export async function generateContent(sectionType, inputData = {}) {
-  const client = getClient()
+  getProductOpenAiClient() // fail fast with 503 before building prompts
   const prompt = buildPrompt(sectionType, inputData)
   const systemContent =
     'You are a senior copywriter for a local business marketplace. Output plain text only. When asked for a word limit, stay within it.'
 
   let text =
     sectionType === 'description'
-      ? await generateDescriptionExactly50(client, prompt)
-      : await callModel(client, prompt, systemContent)
+      ? await generateDescriptionExactly50(prompt)
+      : await callModel(prompt, systemContent)
 
   text = postProcessAiText(sectionType, inputData, text)
 
-  if (!text) throw new HttpError(502, 'AI returned an empty response')
+  if (!text) {
+    throw new HttpError(502, 'AI returned an empty response', {
+      code: AiErrorCodes.EMPTY_RESPONSE,
+      retryable: true,
+    })
+  }
 
   return {
     sectionType,

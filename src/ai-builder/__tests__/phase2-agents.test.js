@@ -202,7 +202,8 @@ test('validation and repair fix low contrast', () => {
   const state = emptyWebsiteState()
   state.theme.colors = { heading: '#FFFFFF', background: '#FFFFFF', buttonFg: '#eee', buttonBg: '#fff', text: '#FFFFFF' }
   const report = runWebsiteValidation(state)
-  assert.equal(report.passed, false)
+  // Low contrast is advisory (does not block publish) but must still be reported and auto-repaired.
+  assert.ok(report.warnings.some((w) => w.type === 'LOW_CONTRAST'))
   const repair = repairFromValidation(state, report)
   assert.ok(repair.operations.some((op) => op.type === 'THEME_CHANGE'))
 })

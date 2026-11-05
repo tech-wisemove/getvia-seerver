@@ -8,17 +8,14 @@ import {
   openAiSkipReason,
   shouldSkipOpenAiLlm,
 } from './availability.js'
+import {
+  isTemperatureUnsupportedError,
+  modelPrefersJsonObject,
+  modelSupportsCustomTemperature,
+} from '../../lib/openai/modelCapabilities.js'
 
-/** gpt-5 / o-series / sol models reject custom temperature and some json_schema payloads. */
-export function modelSupportsCustomTemperature(model) {
-  const m = String(model || '').toLowerCase()
-  return !/(gpt-5|\bsol\b|^o[1-9]|o[1-9]-)/.test(m)
-}
-
-export function modelPrefersJsonObject(model) {
-  const m = String(model || '').toLowerCase()
-  return /(gpt-5|\bsol\b|^o[1-9]|o[1-9]-)/.test(m)
-}
+// Re-exported for existing importers (codingLoop.js, tests).
+export { modelPrefersJsonObject, modelSupportsCustomTemperature }
 
 export function chatCompletionBody({ model, system, user, schemaName = 'result', schema, temperature = 0.3, images = [] }) {
   const imageUrls = (Array.isArray(images) ? images : []).map((row) => (typeof row === 'string' ? row : row?.url)).filter(Boolean)
@@ -51,10 +48,6 @@ export function chatCompletionBody({ model, system, user, schemaName = 'result',
 function timeoutMsFor(model, { images } = {}) {
   if (Array.isArray(images) && images.length) return 60_000
   return modelPrefersJsonObject(model) ? 60_000 : 25_000
-}
-
-function isTemperatureError(err) {
-  return /temperature/i.test(String(err?.message || err || ''))
 }
 
 function isSchemaFormatError(err) {
@@ -132,7 +125,7 @@ export async function completeOpenAiJson({
     try {
       return await parseResponse(await create(body))
     } catch (err) {
-      if (isTemperatureError(err) && body.temperature != null) {
+      if (isTemperatureUnsupportedError(err) && body.temperature != null) {
         const { temperature: _drop, ...withoutTemp } = body
         return await parseResponse(await create(withoutTemp))
       }

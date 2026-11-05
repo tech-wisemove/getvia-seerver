@@ -1,8 +1,14 @@
 import { applyAiTheme } from '../theme/aiTheme.js'
 
+/** Advisory warnings that are still safe to fix automatically (they never remove content). */
+const AUTO_FIXABLE_WARNINGS = new Set(['LOW_CONTRAST', 'BROKEN_IMAGE'])
+
 export function repairFromValidation(state, validation) {
   const operations = []
-  const errors = validation?.errors || []
+  const errors = [
+    ...(validation?.errors || []),
+    ...(validation?.warnings || []).filter((w) => AUTO_FIXABLE_WARNINGS.has(w?.type)),
+  ]
   for (const err of errors) {
     if (err.type === 'LOW_CONTRAST') {
       operations.push({

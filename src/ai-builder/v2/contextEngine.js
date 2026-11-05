@@ -57,33 +57,41 @@ export async function locateH1(workspaceDir, homepage = 'src/App.jsx') {
   return binding || { file: null, via: null, text: null }
 }
 
+/** Files that may render the site navigation (scaffold puts it in components/Nav.jsx). */
+export const NAV_SOURCE_FILES = Object.freeze(['src/components/Nav.jsx', 'src/App.jsx'])
+
+async function readWorkspaceText(workspaceDir, rel) {
+  const inside = assertInsideWorkspace(workspaceDir, rel)
+  if (!inside.ok) return ''
+  try {
+    return await fs.readFile(inside.path, 'utf8')
+  } catch {
+    return ''
+  }
+}
+
 export async function inspectMobileNav(workspaceDir) {
-  const appInside = assertInsideWorkspace(workspaceDir, 'src/App.jsx')
-  const cssInside = assertInsideWorkspace(workspaceDir, 'src/index.css')
-  let app = ''
-  let css = ''
-  if (appInside.ok) {
-    try {
-      app = await fs.readFile(appInside.path, 'utf8')
-    } catch {
-      app = ''
+  const css = await readWorkspaceText(workspaceDir, 'src/index.css')
+  let hasToggle = false
+  let navFile = 'src/App.jsx'
+  for (const rel of NAV_SOURCE_FILES) {
+    const source = await readWorkspaceText(workspaceDir, rel)
+    if (!source) continue
+    if (/nav-toggle/.test(source)) {
+      hasToggle = true
+      navFile = rel
+      break
     }
+    if (/<nav\b/.test(source) && navFile === 'src/App.jsx') navFile = rel
   }
-  if (cssInside.ok) {
-    try {
-      css = await fs.readFile(cssInside.path, 'utf8')
-    } catch {
-      css = ''
-    }
-  }
-  const hasToggle = /nav-toggle/.test(app)
   const hasMedia = /@media \(max-width: 768px\)[\s\S]*\.nav-toggle \{ display: block/.test(css)
   return {
     ok: hasToggle && hasMedia,
     hasToggle,
     hasMedia,
+    navFile,
     issues: [
-      ...(!hasToggle ? [{ severity: 'high', description: 'No mobile menu toggle', target: 'src/App.jsx' }] : []),
+      ...(!hasToggle ? [{ severity: 'high', description: 'No mobile menu toggle', target: navFile }] : []),
       ...(!hasMedia ? [{ severity: 'high', description: 'No mobile nav CSS', target: 'src/index.css' }] : []),
     ],
   }

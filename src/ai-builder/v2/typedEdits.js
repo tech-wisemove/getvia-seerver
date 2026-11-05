@@ -3,6 +3,16 @@ import path from 'node:path'
 import { applyWorkspaceFiles } from '../workspace/projectFiles.js'
 import { readBusinessJson } from '../agents/codingAgent.js'
 
+const NAV_COMPONENT_PATH = 'src/components/Nav.jsx'
+
+async function readOptional(filePath) {
+  try {
+    return await fs.readFile(filePath, 'utf8')
+  } catch {
+    return ''
+  }
+}
+
 function quotedHeading(prompt) {
   const text = String(prompt || '')
   const match =
@@ -102,6 +112,7 @@ function Pricing() {
   }
 
   let cssOut = null
+  let navComponentOut = null
   if (wantsMobile) {
     const cssPath = path.join(workspaceDir, 'src/index.css')
     let css = ''
@@ -121,12 +132,18 @@ function Pricing() {
 `
       events.push({ type: 'FILE_UPDATED', message: 'Fixed mobile navigation CSS' })
     }
-    if (app && !/nav-toggle/.test(app)) {
-      app = app.replace(
-        /<nav className="nav-desktop">/,
-        `<details className="nav-toggle"><summary>Menu</summary><nav>{(business.sections || []).map((id) => <a key={id} href={\`#\${id}\`}>{id}</a>)}</nav></details>\n      <nav className="nav-desktop">`,
-      )
-      events.push({ type: 'FILE_UPDATED', message: 'Added mobile menu toggle' })
+    // Navigation may live in App.jsx or in the scaffold's components/Nav.jsx.
+    const navToggle = `<details className="nav-toggle"><summary>Menu</summary><nav>{(business.sections || []).map((id) => <a key={id} href={\`#\${id}\`}>{id}</a>)}</nav></details>\n      <nav className="nav-desktop">`
+    const navComponent = await readOptional(path.join(workspaceDir, NAV_COMPONENT_PATH))
+    const hasToggle = /nav-toggle/.test(app) || /nav-toggle/.test(navComponent)
+    if (!hasToggle) {
+      if (/<nav className="nav-desktop">/.test(navComponent)) {
+        navComponentOut = navComponent.replace(/<nav className="nav-desktop">/, navToggle)
+        events.push({ type: 'FILE_UPDATED', message: `Added mobile menu toggle to ${NAV_COMPONENT_PATH}` })
+      } else if (/<nav className="nav-desktop">/.test(app)) {
+        app = app.replace(/<nav className="nav-desktop">/, navToggle)
+        events.push({ type: 'FILE_UPDATED', message: 'Added mobile menu toggle to src/App.jsx' })
+      }
     }
   }
 
@@ -136,6 +153,7 @@ function Pricing() {
   }
   if (app && app !== originalApp) files.push({ path: 'src/App.jsx', contents: app })
   if (cssOut) files.push({ path: 'src/index.css', contents: cssOut })
+  if (navComponentOut) files.push({ path: NAV_COMPONENT_PATH, contents: navComponentOut })
   const applied = await applyWorkspaceFiles({ workspaceDir, files })
   written.push(...(applied.written || []))
   return { ok: written.length > 0, written, events, heading, business: next }

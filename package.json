@@ -9,7 +9,7 @@
     "seed": "node src/scripts/seed.js",
     "seed:site": "node src/scripts/runSeedSiteContent.js",
     "seed:creds": "node src/scripts/print-credentials.js",
-    "test": "node --test src/ai-builder/__tests__/*.test.js agent/__tests__/*.test.js",
+    "test": "node --test src/ai-builder/__tests__/*.test.js src/services/__tests__/*.test.js src/lib/openai/__tests__/*.test.js agent/__tests__/*.test.js",
     "playwright:install": "playwright install chromium"
   },
   "dependencies": {
