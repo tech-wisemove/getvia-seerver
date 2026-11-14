@@ -24,6 +24,7 @@ export const DEFAULT_FREE_ENTITLEMENTS = {
   offerPostingPeriod: 'monthly',
   offerPostingLimit: 2,
   aiInsightsEnabled: false,
+  aiBuilderEnabled: false,
 }
 
 export const OFFER_POSTING_PERIODS = ['daily', 'weekly', 'monthly']

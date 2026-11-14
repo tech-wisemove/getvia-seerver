@@ -134,23 +134,26 @@ async function main() {
     const tierPlans = [
       {
         name: 'CORE',
-        price: 999,
+        price: 1499,
         validity: 365,
         features: ['Standard listing', 'Customer bookings', 'Basic support'],
+        entitlements: { aiBuilderEnabled: false },
         isActive: true,
       },
       {
         name: 'PRO',
         price: 1999,
         validity: 365,
-        features: ['Everything in CORE', 'Featured placement', 'Listing analytics'],
+        features: ['Everything in CORE', 'Featured placement', 'Listing analytics', 'Build with AI'],
+        entitlements: { aiBuilderEnabled: true },
         isActive: true,
       },
       {
         name: 'PREMIUM',
         price: 4999,
         validity: 365,
-        features: ['Everything in PRO', 'Priority support', 'Campaign tools'],
+        features: ['Everything in PRO', 'Priority support', 'Campaign tools', 'Build with AI'],
+        entitlements: { aiBuilderEnabled: true },
         isActive: true,
       },
     ]
@@ -161,6 +164,8 @@ async function main() {
         { upsert: true },
       )
     }
+    // Free tier discontinued: never leave a ₹0 plan selectable.
+    await Plan.updateMany({ price: { $lte: 0 } }, { $set: { isActive: false } })
   }
 
   for (const d of DEMO) {

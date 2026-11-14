@@ -1,7 +1,10 @@
 import { Router } from 'express'
 import * as ctrl from '../controllers/aiBuilderController.js'
+import { requireAiBuilderEnabled } from '../ai-builder/authz/requireAiBuilderEnabled.js'
 
 const r = Router()
+
+r.use(requireAiBuilderEnabled)
 
 r.post('/ai-builder/start', ctrl.startAiBuilder)
 r.post('/ai-builder/message', ctrl.postAiBuilderMessage)

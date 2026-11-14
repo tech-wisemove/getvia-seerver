@@ -18,6 +18,8 @@ const planEntitlementsSchema = new mongoose.Schema(
     offerPostingLimit: { type: Number, default: null, min: 0 },
     /** AI improvement suggestions on analytics dashboard. */
     aiInsightsEnabled: { type: Boolean, default: false },
+    /** AI website builder (Build with AI) in the business console. */
+    aiBuilderEnabled: { type: Boolean, default: false },
   },
   { _id: false },
 )

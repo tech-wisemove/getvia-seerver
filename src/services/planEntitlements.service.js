@@ -28,6 +28,7 @@ export function parseEntitlementsBody(body = {}) {
     offerPostingPeriod: period,
     offerPostingLimit: parsePlanLimit(body.offerPostingLimit),
     aiInsightsEnabled: Boolean(body.aiInsightsEnabled),
+    aiBuilderEnabled: Boolean(body.aiBuilderEnabled),
   }
 }
 
@@ -39,6 +40,7 @@ const PAID_PLAN_ENTITLEMENT_DEFAULTS = {
   offerPostingPeriod: 'monthly',
   offerPostingLimit: null,
   aiInsightsEnabled: false,
+  aiBuilderEnabled: false,
 }
 
 /**
@@ -88,6 +90,10 @@ function normalizeEntitlements(raw, options = {}) {
       Object.prototype.hasOwnProperty.call(src, 'aiInsightsEnabled')
         ? Boolean(src.aiInsightsEnabled)
         : Boolean(defaults.aiInsightsEnabled),
+    aiBuilderEnabled:
+      Object.prototype.hasOwnProperty.call(src, 'aiBuilderEnabled')
+        ? Boolean(src.aiBuilderEnabled)
+        : Boolean(defaults.aiBuilderEnabled),
   }
 }
 
@@ -209,7 +215,23 @@ export async function getPlanUsageSummary(businessId) {
       offerPostingPeriod: entitlements.offerPostingPeriod,
       offerPeriodKey: offerKey,
       aiInsightsEnabled: entitlements.aiInsightsEnabled,
+      aiBuilderEnabled: entitlements.aiBuilderEnabled,
     },
+  }
+}
+
+export async function assertAiBuilderEnabled(businessId) {
+  const { entitlements } = await resolveBusinessEntitlements(businessId)
+  if (!entitlements.aiBuilderEnabled) {
+    throw new HttpError(
+      403,
+      'Build with AI is not included in your current plan. Upgrade to PRO or PREMIUM to unlock it.',
+      {
+        code: 'AI_BUILDER_DISABLED',
+        retryable: false,
+        recoveryAction: 'UPGRADE_PLAN',
+      },
+    )
   }
 }
 
