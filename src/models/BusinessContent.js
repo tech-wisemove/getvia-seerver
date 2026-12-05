@@ -106,6 +106,8 @@ const businessContentSchema = new mongoose.Schema(
     feedPageDescription: { type: String, default: '' },
     profileFeed: { type: [profileFeedItemSchema], default: [] },
     gallery: { type: [String], default: [] },
+    /** Optional onboarding steps the admin/owner skipped (e.g. offers, profile-feed). */
+    skippedOptionalSteps: { type: [String], default: [] },
   },
   { timestamps: true },
 )

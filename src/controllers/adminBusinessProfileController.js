@@ -259,12 +259,16 @@ export async function createBusinessProfile(req, res, next) {
 
 export async function getBusinessProfileDetail(req, res, next) {
   try {
-    const businessDoc = await Business.findById(req.params.id)
+    const businessDoc = await Business.findById(req.params.id).populate('planId')
     if (!businessDoc) throw new HttpError(404, 'Business not found')
     sanitizeBusinessGeoFields(businessDoc)
     if (businessDoc.isModified()) await businessDoc.save()
 
-    const bundle = await getBusinessDetailBundle(req.params.id, { apiOrigin: getApiOrigin(req) })
+    // Reuse the already-loaded document so we do not hit Business twice.
+    const bundle = await getBusinessDetailBundle(req.params.id, {
+      apiOrigin: getApiOrigin(req),
+      businessLean: businessDoc.toObject(),
+    })
     res.json({ ok: true, ...bundle })
   } catch (e) {
     next(e)

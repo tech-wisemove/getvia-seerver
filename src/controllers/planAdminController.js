@@ -25,7 +25,7 @@ export async function createPlan(req, res, next) {
     const { name, price, validity, features, isActive, entitlements } = req.body
     if (!name || String(name).trim() === '') throw new HttpError(400, 'name is required')
     const priceNum = Number(price)
-    if (!Number.isFinite(priceNum) || priceNum < 0) throw new HttpError(400, 'Invalid price')
+    if (!Number.isFinite(priceNum) || priceNum <= 0) throw new HttpError(400, 'Price must be greater than 0')
     const days = Number(validity)
     if (!Number.isFinite(days) || days < 1) throw new HttpError(400, 'Invalid validity (days)')
 
@@ -54,7 +54,7 @@ export async function updatePlan(req, res, next) {
     if (name !== undefined) plan.name = String(name).trim()
     if (price !== undefined) {
       const priceNum = Number(price)
-      if (!Number.isFinite(priceNum) || priceNum < 0) throw new HttpError(400, 'Invalid price')
+      if (!Number.isFinite(priceNum) || priceNum <= 0) throw new HttpError(400, 'Price must be greater than 0')
       plan.price = priceNum
     }
     if (validity !== undefined) {

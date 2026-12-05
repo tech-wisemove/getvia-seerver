@@ -317,9 +317,13 @@ export async function createBusinessForOwner(ownerId, body = {}) {
 }
 
 export async function getBusinessDetailBundle(businessId, options = {}) {
-  const business = await Business.findById(businessId).populate('planId').lean()
+  const [business, content] = await Promise.all([
+    options.businessLean
+      ? Promise.resolve(options.businessLean)
+      : Business.findById(businessId).populate('planId').lean(),
+    BusinessContent.findOne({ businessId }).lean(),
+  ])
   if (!business) throw new HttpError(404, 'Business not found')
-  const content = await BusinessContent.findOne({ businessId }).lean()
   const { prepareBusinessMediaForResponse } = await import('./legacyImageUrls.service.js')
   return prepareBusinessMediaForResponse(
     businessId,
@@ -383,6 +387,13 @@ export async function applyBusinessContentUpdate(businessId, patch) {
   if (patch.feedPageTitle !== undefined) content.feedPageTitle = patch.feedPageTitle
   if (patch.feedPageDescription !== undefined) {
     content.feedPageDescription = patch.feedPageDescription
+  }
+  if (patch.skippedOptionalSteps !== undefined) {
+    const list = Array.isArray(patch.skippedOptionalSteps)
+      ? [...new Set(patch.skippedOptionalSteps.map((s) => String(s || '').trim()).filter(Boolean))]
+      : []
+    content.set('skippedOptionalSteps', list)
+    content.markModified('skippedOptionalSteps')
   }
   await content.save()
   const afterIds = collectBusinessContentPublicIds(content.toObject())

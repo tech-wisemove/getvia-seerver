@@ -97,35 +97,7 @@ export async function createPaymentOrder(req, res, next) {
     const amountPaise = inrToPaise(plan.price)
 
     if (amountPaise < 1) {
-      const pending = await Payment.create({
-        businessId,
-        planId: plan._id,
-        userId: req.user._id,
-        amount: 0,
-        currency: 'INR',
-        status: 'SUCCESS',
-      })
-      const businessDoc = await Business.findById(businessId)
-      const populated = await applySubscriptionToBusiness(businessDoc, plan)
-      await syncPaymentHistory({
-        userId: req.user._id,
-        businessId,
-        plan,
-        payment: pending,
-        status: 'PAID',
-      })
-      return res.json({
-        ok: true,
-        free: true,
-        business: populated,
-        plan: {
-          _id: plan._id,
-          name: plan.name,
-          price: plan.price,
-          validity: plan.validity,
-        },
-        paymentId: pending._id.toString(),
-      })
+      throw new HttpError(400, 'Free plans are no longer available. Please choose a paid plan.')
     }
 
     assertRazorpayConfigured()
@@ -195,48 +167,9 @@ export async function createPaymentOrder(req, res, next) {
   }
 }
 
-/** Activate a zero-rupee plan without Razorpay (explicit client path). */
-export async function activateFreePlan(req, res, next) {
-  try {
-    const { planId, businessId: bodyBusinessId } = req.body
-    if (!planId) throw new HttpError(400, 'planId is required')
-
-    const businessId = bodyBusinessId
-      ? bodyBusinessId
-      : (await resolveBusinessIdForOwner(req.user)).toString()
-
-    await assertOwnerBusiness(businessId, req.user._id)
-
-    const plan = await Plan.findById(planId).lean()
-    if (!plan || !plan.isActive) throw new HttpError(404, 'Plan not found or inactive')
-
-    if (inrToPaise(plan.price) > 0) {
-      throw new HttpError(400, 'This plan requires payment. Use create-order and Razorpay checkout.')
-    }
-
-    const pending = await Payment.create({
-      businessId,
-      planId: plan._id,
-      userId: req.user._id,
-      amount: 0,
-      currency: 'INR',
-      status: 'SUCCESS',
-    })
-
-    const businessDoc = await Business.findById(businessId)
-    const populated = await applySubscriptionToBusiness(businessDoc, plan)
-    await syncPaymentHistory({
-      userId: req.user._id,
-      businessId,
-      plan,
-      payment: pending,
-      status: 'PAID',
-    })
-
-    res.json({ ok: true, free: true, business: populated })
-  } catch (e) {
-    next(e)
-  }
+/** Free plans have been discontinued; kept so older clients get a clear error. */
+export async function activateFreePlan(_req, _res, next) {
+  next(new HttpError(400, 'Free plans are no longer available. Please choose a paid plan.'))
 }
 
 export async function verifyPayment(req, res, next) {

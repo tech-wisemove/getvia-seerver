@@ -73,23 +73,45 @@ function normalizeSubcategory(s) {
   }
 }
 
+/** Short TTL cache — listing counts are expensive (N+1 countDocuments). */
+const CATEGORIES_CACHE_TTL_MS = 30_000
+const categoriesResponseCache = {
+  withCounts: { at: 0, items: null },
+  withoutCounts: { at: 0, items: null },
+}
+
+function categoriesWantCounts(req) {
+  const raw = String(req.query?.counts ?? req.query?.includeCounts ?? '1').toLowerCase()
+  return !['0', 'false', 'no'].includes(raw)
+}
+
 export async function listPublicCategories(req, res, next) {
   try {
-    const base = await publicMatch()
+    const includeCounts = categoriesWantCounts(req)
+    const cacheSlot = includeCounts ? categoriesResponseCache.withCounts : categoriesResponseCache.withoutCounts
+    const now = Date.now()
+    if (cacheSlot.items && now - cacheSlot.at < CATEGORIES_CACHE_TTL_MS) {
+      res.json({ ok: true, items: cacheSlot.items })
+      return
+    }
+
     const items = await Category.find().sort({ name: 1 }).lean()
+    const base = includeCounts ? await publicMatch() : null
 
     const itemsOut = await Promise.all(
       items.map(async (c) => {
-        const parentMatch = buildParentCategoryMatch(c._id, c.name || '')
+        const parentMatch = includeCounts ? buildParentCategoryMatch(c._id, c.name || '') : null
 
-        const listingCount = await Business.countDocuments({ ...base, ...parentMatch })
+        const listingCount = includeCounts
+          ? await Business.countDocuments({ ...base, ...parentMatch })
+          : 0
 
         const subcategories = await Promise.all(
           (c.subcategories || []).map(async (raw) => {
             const s = normalizeSubcategory(raw)
             const st = (s.title || '').trim()
             let subListingCount = 0
-            if (st) {
+            if (includeCounts && st) {
               subListingCount = await Business.countDocuments({
                 ...base,
                 ...buildSubcategoryCountMatch(parentMatch, st),
@@ -115,6 +137,9 @@ export async function listPublicCategories(req, res, next) {
         }
       }),
     )
+
+    cacheSlot.at = now
+    cacheSlot.items = itemsOut
 
     res.json({
       ok: true,

@@ -32,7 +32,7 @@ const HELP_SAMPLES = [
   {
     audience: 'business',
     title: 'Plans and payments',
-    description: 'Choose a plan under My plan. Paid plans use Razorpay; free plans activate immediately.',
+    description: 'Choose a plan under My plan. All plans use secure Razorpay checkout.',
     link: '',
     sortOrder: 1,
   },
