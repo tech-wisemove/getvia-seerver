@@ -20,6 +20,7 @@ import {
 import { structuredDataTypeForCategory } from '../ai-builder/templates/categoryPatterns.js'
 import { PUBLIC_PROFILE_PATH, getPublicSiteOrigin } from '../ai-builder/constants.js'
 import { Website } from '../models/aiBuilderModels.js'
+import { slugifyParam } from '../utils/categorySlug.js'
 
 function parseFiniteNumber(value) {
   const n = typeof value === 'number' ? value : Number(String(value))
@@ -44,8 +45,10 @@ function isLikelyMongoObjectId(id) {
 
 function normalizeSubcategory(s) {
   if (typeof s === 'string') {
+    const title = s
     return {
-      title: s,
+      title,
+      slug: slugifyParam(title),
       description: '',
       logoUrl: '',
       coverImageUrl: '',
@@ -56,6 +59,7 @@ function normalizeSubcategory(s) {
   if (!s || typeof s !== 'object') {
     return {
       title: '',
+      slug: '',
       description: '',
       logoUrl: '',
       coverImageUrl: '',
@@ -63,8 +67,10 @@ function normalizeSubcategory(s) {
       coverImagePublicId: '',
     }
   }
+  const title = s.title || s.name || ''
   return {
-    title: s.title || s.name || '',
+    title,
+    slug: String(s.slug || '').trim() || slugifyParam(title),
     description: s.description || '',
     logoUrl: s.logoUrl || '',
     coverImageUrl: s.coverImageUrl || '',
@@ -95,7 +101,7 @@ export async function listPublicCategories(req, res, next) {
       return
     }
 
-    const items = await Category.find().sort({ name: 1 }).lean()
+    const items = await Category.find({ isActive: { $ne: false } }).sort({ name: 1 }).lean()
     const base = includeCounts ? await publicMatch() : null
 
     const itemsOut = await Promise.all(
@@ -124,6 +130,8 @@ export async function listPublicCategories(req, res, next) {
         return {
           id: c._id.toString(),
           name: c.name,
+          slug: String(c.slug || '').trim() || slugifyParam(c.name || ''),
+          tier: typeof c.tier === 'number' ? c.tier : 0,
           description: c.description || '',
           logoUrl: c.logoUrl || '',
           coverImageUrl: c.coverImageUrl || '',
@@ -132,6 +140,7 @@ export async function listPublicCategories(req, res, next) {
           logoPublicId: c.logoPublicId || '',
           coverImagePublicId: c.coverImagePublicId || '',
           showInDailyNeeds: Boolean(c.showInDailyNeeds),
+          isActive: c.isActive !== false,
           listingCount,
           subcategories,
         }
@@ -513,6 +522,8 @@ export async function listBusinessesByPublicIds(req, res, next) {
 }
 
 export function serializeListItem(b, extras = {}) {
+  const modeRaw = String(b.businessMode || '').trim().toLowerCase()
+  const businessMode = ['physical', 'online', 'hybrid'].includes(modeRaw) ? modeRaw : 'physical'
   const row = {
     profileId: b.publicId,
     id: b._id.toString(),
@@ -520,6 +531,7 @@ export function serializeListItem(b, extras = {}) {
     category: b.category,
     subcategory: b.subcategory,
     logo: extras.logo || b.logo,
+    businessMode,
     address: b.address,
     formattedAddress: b.formattedAddress,
     city: b.city,

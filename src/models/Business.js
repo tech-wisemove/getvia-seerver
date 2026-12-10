@@ -52,6 +52,16 @@ const businessSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     logo: { type: String, default: '' },
     logoPublicId: { type: String, default: '' },
+    /**
+     * Presence mode for validation + public UX.
+     * physical/hybrid require address; online makes address + hours optional.
+     */
+    businessMode: {
+      type: String,
+      enum: ['physical', 'online', 'hybrid'],
+      default: 'physical',
+      index: true,
+    },
     category: { type: String, default: '' },
     subcategory: { type: String, default: '' },
     address: { type: String, default: '' },

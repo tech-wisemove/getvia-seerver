@@ -17,6 +17,10 @@ import {
   publicIdsToDelete,
 } from '../../services/cloudinaryCleanup.service.js'
 import { applyBusinessContentUpdate } from '../services/businessProfileMutations.js'
+import {
+  normalizeSubcategoriesWithSlugs,
+  slugifyParam,
+} from '../utils/categorySlug.js'
 
 function isHttpImageUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u.trim())
@@ -39,6 +43,7 @@ function normalizeSubcategoryForAdmin(raw) {
     const title = raw.trim()
     return {
       title,
+      slug: slugifyParam(title),
       description: '',
       logoUrl: '',
       coverImageUrl: '',
@@ -47,8 +52,10 @@ function normalizeSubcategoryForAdmin(raw) {
     }
   }
   const s = raw && typeof raw === 'object' ? raw : {}
+  const title = String(s.title || s.name || '').trim()
   return {
-    title: String(s.title || s.name || '').trim(),
+    title,
+    slug: String(s.slug || '').trim() || slugifyParam(title),
     description: s.description || '',
     logoUrl: s.logoUrl || s.logo || s.image || '',
     coverImageUrl: s.coverImageUrl || s.cover || s.coverImage || '',
@@ -62,8 +69,12 @@ function enrichCategoryForAdmin(doc) {
   const iconResolved = resolveStoredImageUrl(c.icon, c.iconPublicId)
   const icon =
     isHttpImageUrl(iconResolved) || iconResolved.startsWith('//') ? iconResolved : c.icon || ''
+  const slug = String(c.slug || '').trim() || slugifyParam(c.name || '')
   return {
     ...c,
+    slug,
+    tier: typeof c.tier === 'number' ? c.tier : 0,
+    isActive: c.isActive !== false,
     icon,
     logoUrl: resolveStoredImageUrl(c.logoUrl, c.logoPublicId),
     coverImageUrl: resolveStoredImageUrl(c.coverImageUrl, c.coverImagePublicId),
@@ -79,46 +90,34 @@ function enrichCategoryForAdmin(doc) {
 }
 
 function normalizeSubcategoriesInput(raw) {
-  if (!Array.isArray(raw)) return []
-  return raw
-    .map((s) => {
-      if (typeof s === 'string') {
-        const title = s.trim()
-        if (!title) return null
-        return {
-          title,
-          description: '',
-          logoUrl: '',
-          coverImageUrl: '',
-          logoPublicId: '',
-          coverImagePublicId: '',
-        }
-      }
-      const title = String(s.title || s.name || '').trim()
-      if (!title) return null
-      return {
-        title,
-        description: s.description || '',
-        logoUrl: '',
-        coverImageUrl: s.coverImageUrl || '',
-        logoPublicId: '',
-        coverImagePublicId: s.coverImagePublicId || '',
-      }
-    })
-    .filter(Boolean)
+  return normalizeSubcategoriesWithSlugs(raw).map((s) => ({
+    title: s.title,
+    slug: s.slug,
+    description: s.description || '',
+    logoUrl: '',
+    coverImageUrl: s.coverImageUrl || '',
+    logoPublicId: '',
+    coverImagePublicId: s.coverImagePublicId || '',
+  }))
 }
 
 function normalizeCategoryPayload(body) {
+  const name = String(body.name || '').trim()
+  const slugRaw = String(body.slug || '').trim()
+  const tierRaw = Number(body.tier)
   return {
-    name: String(body.name || '').trim(),
+    name,
+    slug: slugifyParam(slugRaw || name),
+    tier: Number.isFinite(tierRaw) && tierRaw >= 0 && tierRaw <= 3 ? tierRaw : 0,
     description: body.description || '',
-    icon: '',
-    iconPublicId: '',
+    icon: String(body.icon || '').trim(),
+    iconPublicId: String(body.iconPublicId || '').trim(),
     logoUrl: '',
     logoPublicId: '',
     coverImageUrl: body.coverImageUrl || '',
     coverImagePublicId: body.coverImagePublicId || '',
     showInDailyNeeds: Boolean(body.showInDailyNeeds),
+    isActive: body.isActive === undefined ? true : Boolean(body.isActive),
     subcategories: normalizeSubcategoriesInput(body.subcategories),
   }
 }
@@ -150,7 +149,11 @@ export async function platformAnalytics(req, res, next) {
 
 export async function listCategories(req, res, next) {
   try {
-    const rows = await Category.find().sort({ name: 1 }).lean()
+    const includeInactive = ['1', 'true', 'yes'].includes(
+      String(req.query?.includeInactive || '').toLowerCase(),
+    )
+    const filter = includeInactive ? {} : { isActive: { $ne: false } }
+    const rows = await Category.find(filter).sort({ name: 1 }).lean()
     const items = rows.map(enrichCategoryForAdmin)
     res.json({ ok: true, items })
   } catch (e) {
@@ -162,6 +165,9 @@ export async function createCategory(req, res, next) {
   try {
     const payload = normalizeCategoryPayload(req.body)
     if (!payload.name) throw new HttpError(400, 'Category name is required')
+    if (!payload.slug) throw new HttpError(400, 'Category slug is required')
+    const slugTaken = await Category.findOne({ slug: payload.slug }).lean()
+    if (slugTaken) throw new HttpError(400, 'Category slug already exists')
     const c = await Category.create(payload)
     res.status(201).json({ ok: true, category: enrichCategoryForAdmin(c) })
   } catch (e) {
@@ -176,6 +182,12 @@ export async function updateCategory(req, res, next) {
     const beforeIds = collectCategoryPublicIds(existing.toObject())
     const payload = normalizeCategoryPayload(req.body)
     if (!payload.name) throw new HttpError(400, 'Category name is required')
+    if (!payload.slug) throw new HttpError(400, 'Category slug is required')
+    const slugTaken = await Category.findOne({
+      slug: payload.slug,
+      _id: { $ne: existing._id },
+    }).lean()
+    if (slugTaken) throw new HttpError(400, 'Category slug already exists')
     existing.set(payload)
     await existing.save()
     const afterIds = collectCategoryPublicIds(existing.toObject())
@@ -188,12 +200,37 @@ export async function updateCategory(req, res, next) {
 
 export async function deleteCategory(req, res, next) {
   try {
-    const c = await Category.findById(req.params.id).lean()
+    const c = await Category.findById(req.params.id)
     if (!c) throw new HttpError(404, 'Category not found')
-    const imageIds = collectCategoryPublicIds(c)
+
+    const { OfferAdBanner } = await import('../models/OfferAdBanner.js')
+    const nameRe = new RegExp(
+      `^${String(c.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+      'i',
+    )
+    const [bizCount, offerCount] = await Promise.all([
+      Business.countDocuments({
+        $or: [{ categoryId: c._id }, { category: nameRe }],
+      }),
+      OfferAdBanner.countDocuments({ categoryId: c._id }),
+    ])
+
+    if (bizCount > 0 || offerCount > 0) {
+      c.isActive = false
+      await c.save()
+      res.json({
+        ok: true,
+        softArchived: true,
+        message: `Category archived (referenced by ${bizCount} businesses, ${offerCount} offers)`,
+        category: enrichCategoryForAdmin(c),
+      })
+      return
+    }
+
+    const imageIds = collectCategoryPublicIds(c.toObject())
     await Category.deleteOne({ _id: req.params.id })
     await destroyCloudinaryPublicIds(imageIds)
-    res.json({ ok: true })
+    res.json({ ok: true, softArchived: false })
   } catch (e) {
     next(e)
   }

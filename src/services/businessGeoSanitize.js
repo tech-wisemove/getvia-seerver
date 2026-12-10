@@ -1,3 +1,5 @@
+import { hasValidLatLng, parseCoord } from '../utils/parseCoord.js'
+
 /** Drop partial GeoJSON that breaks MongoDB 2dsphere indexes (e.g. type:"Point" without coordinates). */
 export function sanitizeBusinessGeoFields(business) {
   if (!business) return
@@ -5,12 +7,9 @@ export function sanitizeBusinessGeoFields(business) {
   const loc = business.location
   if (loc && typeof loc === 'object') {
     const c = loc.coordinates
-    const valid =
-      Array.isArray(c) &&
-      c.length === 2 &&
-      Number.isFinite(Number(c[0])) &&
-      Number.isFinite(Number(c[1]))
-    if (!valid) {
+    const lng = Array.isArray(c) && c.length === 2 ? parseCoord(c[0]) : null
+    const lat = Array.isArray(c) && c.length === 2 ? parseCoord(c[1]) : null
+    if (!hasValidLatLng(lat, lng)) {
       business.set('location', undefined)
       business.markModified('location')
     }
@@ -19,20 +18,18 @@ export function sanitizeBusinessGeoFields(business) {
   const ml = business.mapLocation
   if (!ml || typeof ml !== 'object') return
 
-  const lat = Number(ml.coordinates?.lat)
-  const lng = Number(ml.coordinates?.lng)
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+  const lat = parseCoord(ml.coordinates?.lat)
+  const lng = parseCoord(ml.coordinates?.lng)
+  if (!hasValidLatLng(lat, lng)) {
     business.set('mapLocation', undefined)
     business.markModified('mapLocation')
     return
   }
 
   const gpCoords = ml.geoPoint?.coordinates
-  const gpValid =
-    Array.isArray(gpCoords) &&
-    gpCoords.length === 2 &&
-    Number.isFinite(Number(gpCoords[0])) &&
-    Number.isFinite(Number(gpCoords[1]))
+  const gpLng = Array.isArray(gpCoords) && gpCoords.length === 2 ? parseCoord(gpCoords[0]) : null
+  const gpLat = Array.isArray(gpCoords) && gpCoords.length === 2 ? parseCoord(gpCoords[1]) : null
+  const gpValid = hasValidLatLng(gpLat, gpLng)
   if (!gpValid) {
     const plain = typeof ml.toObject === 'function' ? ml.toObject() : { ...ml }
     business.set('mapLocation', {

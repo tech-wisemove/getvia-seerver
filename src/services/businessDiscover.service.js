@@ -182,9 +182,15 @@ function sortByDistanceAsc(rows) {
   return [...rows].sort((a, b) => {
     const da = Number(a.distanceMeters)
     const db = Number(b.distanceMeters)
-    if (Number.isFinite(da) && Number.isFinite(db)) return da - db
-    if (Number.isFinite(da)) return -1
-    if (Number.isFinite(db)) return 1
+    const aHasGeo = Number.isFinite(da)
+    const bHasGeo = Number.isFinite(db)
+    // Online / non-geo listings sink below distance-ranked physical businesses.
+    if (aHasGeo && bHasGeo) return da - db
+    if (aHasGeo) return -1
+    if (bHasGeo) return 1
+    const aOnline = String(a.businessMode || '').toLowerCase() === 'online'
+    const bOnline = String(b.businessMode || '').toLowerCase() === 'online'
+    if (aOnline !== bOnline) return aOnline ? 1 : -1
     return String(a.name || '').localeCompare(String(b.name || ''))
   })
 }
@@ -230,6 +236,8 @@ async function fetchAllTextMatches({ match, textFilter }) {
 function serializeDiscoverRow(b) {
   const m = Number(b.distanceMeters)
   const km = Number.isFinite(m) ? m / 1000 : null
+  const modeRaw = String(b.businessMode || '').trim().toLowerCase()
+  const businessMode = ['physical', 'online', 'hybrid'].includes(modeRaw) ? modeRaw : 'physical'
   return {
     profileId: b.publicId,
     id: b._id.toString(),
@@ -237,6 +245,7 @@ function serializeDiscoverRow(b) {
     category: b.category,
     subcategory: b.subcategory,
     logo: b.logo,
+    businessMode,
     address: b.address,
     formattedAddress: b.formattedAddress,
     city: b.city,

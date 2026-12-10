@@ -3,6 +3,7 @@ import { BusinessContent } from '../models/BusinessContent.js'
 import { User } from '../models/User.js'
 import { HttpError } from '../middleware/errorHandler.js'
 import { sanitizeBusinessGeoFields } from './businessGeoSanitize.js'
+import { hasValidLatLng, parseCoord } from '../utils/parseCoord.js'
 import {
   collectBusinessContentPublicIds,
   collectBusinessPublicIds,
@@ -15,18 +16,18 @@ export function normalizePointLocation(raw) {
   if (raw.type !== 'Point') return undefined
   const c = raw.coordinates
   if (!Array.isArray(c) || c.length !== 2) return undefined
-  const lng = Number(c[0])
-  const lat = Number(c[1])
-  if (!Number.isFinite(lng) || !Number.isFinite(lat)) return undefined
+  const lng = parseCoord(c[0])
+  const lat = parseCoord(c[1])
+  if (!hasValidLatLng(lat, lng)) return undefined
   if (lng < -180 || lng > 180 || lat < -90 || lat > 90) return undefined
   return { type: 'Point', coordinates: [lng, lat] }
 }
 
 export function normalizeMapLocation(raw) {
   if (!raw || typeof raw !== 'object') return undefined
-  const lat = Number(raw?.coordinates?.lat)
-  const lng = Number(raw?.coordinates?.lng)
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined
+  const lat = parseCoord(raw?.coordinates?.lat)
+  const lng = parseCoord(raw?.coordinates?.lng)
+  if (!hasValidLatLng(lat, lng)) return undefined
   if (lng < -180 || lng > 180 || lat < -90 || lat > 90) return undefined
 
   const formattedAddress = String(raw.formattedAddress || '').trim()
@@ -170,6 +171,7 @@ const BUSINESS_UPDATE_KEYS = [
   'name',
   'logo',
   'logoPublicId',
+  'businessMode',
   'category',
   'subcategory',
   'categoryId',
@@ -205,6 +207,11 @@ export async function applyBusinessUpdate(business, body) {
   const prevLogoId = business.logoPublicId
   for (const k of BUSINESS_UPDATE_KEYS) {
     if (body[k] === undefined) continue
+    if (k === 'businessMode') {
+      const mode = String(body.businessMode || '').trim().toLowerCase()
+      business.businessMode = ['physical', 'online', 'hybrid'].includes(mode) ? mode : 'physical'
+      continue
+    }
     if (k === 'location') {
       if (body.location === null || body.location === undefined) {
         business.location = undefined
@@ -260,11 +267,15 @@ export async function createBusinessForOwner(ownerId, body = {}) {
   const exists = await Business.findOne({ publicId })
   if (exists) throw new HttpError(409, 'publicId already taken')
 
+  const modeRaw = String(body.businessMode || '').trim().toLowerCase()
+  const businessMode = ['physical', 'online', 'hybrid'].includes(modeRaw) ? modeRaw : 'physical'
+
   const business = await Business.create({
     ownerId,
     publicId,
     name: body.name || 'New business',
     logo: body.logo || '',
+    businessMode,
     category: body.category || '',
     subcategory: body.subcategory || '',
     categoryId: body.categoryId || null,

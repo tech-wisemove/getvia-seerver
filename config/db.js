@@ -26,6 +26,8 @@ function connectOptions() {
   return {
     serverSelectionTimeoutMS,
     connectTimeoutMS,
+    /** Prefer IPv4 — Windows + Atlas often reset on IPv6 AAAA first */
+    family: 4,
     /** Atlas and many networks need retries during DNS / cold start */
     retryWrites: true,
   }

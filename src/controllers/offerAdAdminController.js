@@ -28,11 +28,13 @@ function subSlugOptionsFromCategory(cat) {
     const title =
       typeof raw === 'string' ? raw : String(raw?.title || raw?.name || '').trim()
     if (!title) continue
-    let slug = slugifyParam(title)
+    const preferred =
+      typeof raw === 'object' && raw && typeof raw.slug === 'string' ? raw.slug.trim() : ''
+    let slug = slugifyParam(preferred || title)
     let n = 0
     while (seen.has(slug)) {
       n += 1
-      slug = `${slugifyParam(title)}-${n}`
+      slug = `${slugifyParam(preferred || title)}-${n}`
     }
     seen.add(slug)
     out.push(slug)

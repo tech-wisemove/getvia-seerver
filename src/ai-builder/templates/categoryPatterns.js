@@ -3,7 +3,7 @@
 const PATTERNS = [
   {
     id: 'salon',
-    match: /salon|beauty|spa|bridal|makeup|hair|nail/i,
+    match: /salon|beauty|spa|bridal|makeup|hair|nail|grooming|tattoo|personal care/i,
     preferredTemplates: ['template-six', 'template-four', 'template-one'],
     emphasize: ['gallery', 'core-services', 'testimonials'],
     ctas: ['whatsapp', 'call'],
@@ -11,7 +11,7 @@ const PATTERNS = [
   },
   {
     id: 'restaurant',
-    match: /restaurant|cafe|café|bakery|food|hotel|dining|cloud kitchen/i,
+    match: /restaurant|cafe|café|bakery|food|hotel|dining|cloud kitchen|quick bites|tiffin|dessert/i,
     preferredTemplates: ['template-seven', 'template-fourteen', 'template-two'],
     emphasize: ['catalogue', 'offers', 'hours', 'map'],
     ctas: ['call', 'whatsapp', 'directions'],
@@ -19,7 +19,7 @@ const PATTERNS = [
   },
   {
     id: 'clinic',
-    match: /clinic|hospital|doctor|dental|medical|health/i,
+    match: /clinic|hospital|doctor|dental|medical|health|physiotherapy|ayurvedic|diagnostic/i,
     preferredTemplates: ['template-nine', 'template-ten', 'template-three'],
     emphasize: ['core-services', 'contact', 'hours'],
     ctas: ['call', 'enquiry'],
@@ -27,7 +27,7 @@ const PATTERNS = [
   },
   {
     id: 'realestate',
-    match: /real estate|property|homes|housing/i,
+    match: /real estate|property|homes|housing|stays|rentals|homestay|resort/i,
     preferredTemplates: ['template-thirteen', 'template-five', 'template-one'],
     emphasize: ['gallery', 'catalogue', 'map'],
     ctas: ['call', 'whatsapp', 'enquiry'],
@@ -35,15 +35,39 @@ const PATTERNS = [
   },
   {
     id: 'retail',
-    match: /boutique|store|shop|fashion|apparel/i,
+    match: /boutique|store|shop|fashion|apparel|retail|daily needs|grocery|jewellery/i,
     preferredTemplates: ['template-two', 'template-four', 'template-one'],
     emphasize: ['catalogue', 'offers', 'gallery'],
     ctas: ['whatsapp', 'directions'],
     structuredDataType: 'Store',
   },
   {
+    id: 'fitness',
+    match: /fitness|gym|yoga|zumba|crossfit|sports coaching|martial arts/i,
+    preferredTemplates: ['template-eleven', 'template-twelve', 'template-one'],
+    emphasize: ['core-services', 'gallery', 'testimonials'],
+    ctas: ['whatsapp', 'call'],
+    structuredDataType: 'ExerciseGym',
+  },
+  {
+    id: 'education',
+    match: /education|tuition|coaching|learning|preschool|daycare|tutor/i,
+    preferredTemplates: ['template-ten', 'template-three', 'template-one'],
+    emphasize: ['core-services', 'contact', 'testimonials'],
+    ctas: ['call', 'enquiry', 'whatsapp'],
+    structuredDataType: 'EducationalOrganization',
+  },
+  {
+    id: 'auto',
+    match: /automobile|car wash|bike service|driving school|taxi|tyre|petrol/i,
+    preferredTemplates: ['template-eleven', 'template-twelve', 'template-one'],
+    emphasize: ['core-services', 'contact', 'map'],
+    ctas: ['call', 'whatsapp', 'directions'],
+    structuredDataType: 'AutomotiveBusiness',
+  },
+  {
     id: 'travel',
-    match: /travel|tour|holiday|destination/i,
+    match: /travel|tour|holiday|destination|tourism/i,
     preferredTemplates: ['template-thirteen', 'template-fifteen', 'template-five'],
     emphasize: ['gallery', 'core-services', 'catalogue'],
     ctas: ['whatsapp', 'enquiry'],
