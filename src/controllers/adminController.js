@@ -17,10 +17,7 @@ import {
   publicIdsToDelete,
 } from '../../services/cloudinaryCleanup.service.js'
 import { applyBusinessContentUpdate } from '../services/businessProfileMutations.js'
-import {
-  normalizeSubcategoriesWithSlugs,
-  slugifyParam,
-} from '../utils/categorySlug.js'
+import { slugifyParam } from '../utils/categorySlug.js'
 
 function isHttpImageUrl(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u.trim())
@@ -38,67 +35,22 @@ function resolveStoredImageUrl(url, publicId) {
   return raw
 }
 
-function normalizeSubcategoryForAdmin(raw) {
-  if (typeof raw === 'string') {
-    const title = raw.trim()
-    return {
-      title,
-      slug: slugifyParam(title),
-      description: '',
-      logoUrl: '',
-      coverImageUrl: '',
-      logoPublicId: '',
-      coverImagePublicId: '',
-    }
-  }
-  const s = raw && typeof raw === 'object' ? raw : {}
-  const title = String(s.title || s.name || '').trim()
-  return {
-    title,
-    slug: String(s.slug || '').trim() || slugifyParam(title),
-    description: s.description || '',
-    logoUrl: s.logoUrl || s.logo || s.image || '',
-    coverImageUrl: s.coverImageUrl || s.cover || s.coverImage || '',
-    logoPublicId: s.logoPublicId || '',
-    coverImagePublicId: s.coverImagePublicId || '',
-  }
-}
-
 function enrichCategoryForAdmin(doc) {
   const c = doc && typeof doc.toObject === 'function' ? doc.toObject() : { ...doc }
   const iconResolved = resolveStoredImageUrl(c.icon, c.iconPublicId)
   const icon =
     isHttpImageUrl(iconResolved) || iconResolved.startsWith('//') ? iconResolved : c.icon || ''
   const slug = String(c.slug || '').trim() || slugifyParam(c.name || '')
+  const { subcategories: _removed, ...rest } = c
   return {
-    ...c,
+    ...rest,
     slug,
     tier: typeof c.tier === 'number' ? c.tier : 0,
     isActive: c.isActive !== false,
     icon,
     logoUrl: resolveStoredImageUrl(c.logoUrl, c.logoPublicId),
     coverImageUrl: resolveStoredImageUrl(c.coverImageUrl, c.coverImagePublicId),
-    subcategories: (c.subcategories || []).map((raw) => {
-      const s = normalizeSubcategoryForAdmin(raw)
-      return {
-        ...s,
-        logoUrl: resolveStoredImageUrl(s.logoUrl, s.logoPublicId),
-        coverImageUrl: resolveStoredImageUrl(s.coverImageUrl, s.coverImagePublicId),
-      }
-    }),
   }
-}
-
-function normalizeSubcategoriesInput(raw) {
-  return normalizeSubcategoriesWithSlugs(raw).map((s) => ({
-    title: s.title,
-    slug: s.slug,
-    description: s.description || '',
-    logoUrl: '',
-    coverImageUrl: s.coverImageUrl || '',
-    logoPublicId: '',
-    coverImagePublicId: s.coverImagePublicId || '',
-  }))
 }
 
 function normalizeCategoryPayload(body) {
@@ -118,7 +70,6 @@ function normalizeCategoryPayload(body) {
     coverImagePublicId: body.coverImagePublicId || '',
     showInDailyNeeds: Boolean(body.showInDailyNeeds),
     isActive: body.isActive === undefined ? true : Boolean(body.isActive),
-    subcategories: normalizeSubcategoriesInput(body.subcategories),
   }
 }
 
@@ -189,7 +140,9 @@ export async function updateCategory(req, res, next) {
     }).lean()
     if (slugTaken) throw new HttpError(400, 'Category slug already exists')
     existing.set(payload)
+    existing.set('subcategories', undefined)
     await existing.save()
+    await Category.collection.updateOne({ _id: existing._id }, { $unset: { subcategories: '' } })
     const afterIds = collectCategoryPublicIds(existing.toObject())
     await destroyCloudinaryPublicIds(publicIdsToDelete(beforeIds, afterIds))
     res.json({ ok: true, category: enrichCategoryForAdmin(existing) })

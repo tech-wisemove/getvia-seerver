@@ -3,6 +3,9 @@
  * Keep rgba/hsl strings as-is for CSS; the admin color picker approximates with hex on edit.
  */
 
+import { PREMIUM_TEMPLATE_PALETTES } from './premiumTemplatePalettes.js'
+import { CATEGORY_TEMPLATE_PALETTES } from './categoryTemplateCatalog.js'
+
 export const SEMANTIC_PALETTES_BY_TEMPLATE = {
   'template-one': {
     brandPrimary: '#F0A12B',
@@ -815,3 +818,7 @@ export const SEMANTIC_PALETTES_BY_TEMPLATE = {
     ringAccent: '#FF6B35',
   },
 }
+
+// Premium templates 16–20 (see premiumTemplatePalettes.js).
+Object.assign(SEMANTIC_PALETTES_BY_TEMPLATE, PREMIUM_TEMPLATE_PALETTES)
+Object.assign(SEMANTIC_PALETTES_BY_TEMPLATE, CATEGORY_TEMPLATE_PALETTES)

@@ -41,7 +41,7 @@ export function fromGetviaToolResult(payloadIn = {}) {
     email: contact.email,
     hours: payload.openingHours,
     socialLinks: contact.socialLinks,
-    categories: [identity.category, identity.subcategory],
+    categories: [identity.category].filter(Boolean),
     services: content.coreServices,
     products: content.catalogue,
     offers: content.offers,

@@ -31,7 +31,6 @@ const profile = {
     catalogue: [{ name: 'Serum', description: 'Glow', price: '₹890' }],
     offers: [{ title: 'Bridal package', description: 'Full day' }],
     gallery: ['https://cdn.example/1.jpg'],
-    profileFeed: [{ title: 'New lookbook', description: 'Spring' }],
   },
   reviews: { reviewCount: 2, recent: [{ rating: 5, comment: 'Loved it' }] },
 }
@@ -48,7 +47,6 @@ test('GetVia sections come from profile capabilities, not invented catalogue', (
   assert.ok(sections.includes('products'))
   assert.ok(sections.includes('offers'))
   assert.ok(sections.includes('gallery'))
-  assert.ok(sections.includes('feed'))
   assert.ok(sections.includes('location'))
   assert.ok(sections.includes('hours'))
   assert.ok(sections.includes('social'))
@@ -67,7 +65,7 @@ test('GetVia sections come from profile capabilities, not invented catalogue', (
 test('businessJsonFrom never invents WhatsApp or placeholder brand names', () => {
   const data = businessJsonFrom({
     profile: {
-      identity: { name: 'Real Co', category: 'Retail' },
+      identity: { name: 'Real Co', category: 'Retail & Daily Needs' },
       contact: { phone: '111' },
       content: {},
     },
@@ -100,7 +98,6 @@ test('scaffold writes reusable GetVia section components', async () => {
   const result = await writeViteScaffold({ workspaceDir: dir, business, overwrite: true })
   assert.ok(result.written.includes('src/components/Hero.jsx'))
   assert.ok(result.written.includes('src/components/Contact.jsx'))
-  assert.ok(result.written.includes('src/components/Feed.jsx'))
   const app = await fs.readFile(path.join(dir, 'src/App.jsx'), 'utf8')
   assert.match(app, /components\/Hero/)
   const contact = await fs.readFile(path.join(dir, 'src/components/Contact.jsx'), 'utf8')

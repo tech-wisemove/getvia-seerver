@@ -102,11 +102,6 @@ export const COMPONENT_VARIANTS = Object.freeze([
     { id: 'reviews-grid', label: 'Reviews grid', structure: 'card grid' },
     { id: 'reviews-rating-band', label: 'Rating band', structure: 'summary + samples' },
   ]),
-  ...rows('feed', [
-    { id: 'feed-cards', label: 'Feed cards', structure: 'profile updates as cards' },
-    { id: 'feed-timeline', label: 'Feed timeline', structure: 'vertical timeline' },
-    { id: 'feed-compact', label: 'Compact feed', structure: 'dense list' },
-  ]),
   ...rows('contact', [
     { id: 'contact-split-form', label: 'Split form', structure: 'form + details' },
     { id: 'contact-centered', label: 'Centered contact', structure: 'form focused' },

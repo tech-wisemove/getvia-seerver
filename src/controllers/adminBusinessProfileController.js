@@ -145,8 +145,7 @@ export async function updateBusinessProfileOwner(req, res, next) {
       owner.email = email
     }
     if (name !== undefined) {
-      if (!name) throw new HttpError(400, 'Owner name cannot be empty')
-      owner.name = name
+      owner.name = name || (email || owner.email || '').split('@')[0] || 'Business owner'
     }
     if (phone !== undefined) owner.phone = phone
     if (password) {

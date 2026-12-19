@@ -11,50 +11,6 @@ function isLikelyMongoObjectId(id) {
   return typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id)
 }
 
-function slugifyParam(s) {
-  return String(s || '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-}
-
-/** Slugs for category subcategories (matches public browse + admin offer form). */
-function subSlugOptionsFromCategory(cat) {
-  const subs = cat?.subcategories || []
-  const seen = new Set()
-  const out = []
-  for (const raw of subs) {
-    const title =
-      typeof raw === 'string' ? raw : String(raw?.title || raw?.name || '').trim()
-    if (!title) continue
-    const preferred =
-      typeof raw === 'object' && raw && typeof raw.slug === 'string' ? raw.slug.trim() : ''
-    let slug = slugifyParam(preferred || title)
-    let n = 0
-    while (seen.has(slug)) {
-      n += 1
-      slug = `${slugifyParam(preferred || title)}-${n}`
-    }
-    seen.add(slug)
-    out.push(slug)
-  }
-  return out
-}
-
-function assertSubSlugForCategory(cat, subSlug) {
-  const trimmed = String(subSlug || '').trim()
-  const allowed = subSlugOptionsFromCategory(cat)
-  if (!allowed.length) {
-    throw new HttpError(400, 'Selected category has no subcategories; add subcategories first')
-  }
-  if (!trimmed) throw new HttpError(400, 'subSlug is required')
-  if (!allowed.includes(trimmed)) {
-    throw new HttpError(400, 'subSlug must match a subcategory on the selected category')
-  }
-  return trimmed
-}
-
 function parseDateOrThrow(raw, label) {
   const d = new Date(String(raw || ''))
   if (!Number.isFinite(d.getTime())) throw new HttpError(400, `${label} must be a valid date`)
@@ -113,7 +69,6 @@ function normalizePayload(body) {
 
   return {
     categoryId: String(body.categoryId || '').trim(),
-    subSlug: String(body.subSlug || '').trim(),
     title,
     description: String(body.description || '').trim(),
     offerPercentage: hasPercent ? offerPercentage : null,
@@ -137,7 +92,6 @@ function mapOfferAdItem(x) {
     _id: x._id?.toString?.() ?? String(x._id),
     categoryId: category?._id?.toString?.() ?? x.categoryId?.toString?.() ?? String(x.categoryId),
     categoryName: category?.name || '',
-    subSlug: x.subSlug || '',
     title: x.title,
     description: x.description || '',
     offerPercentage: x.offerPercentage ?? null,
@@ -159,10 +113,9 @@ function mapOfferAdItem(x) {
 
 export async function listOfferAds(req, res, next) {
   try {
-    const { categoryId, subSlug } = req.query
+    const { categoryId } = req.query
     const filter = {}
     if (categoryId && isLikelyMongoObjectId(String(categoryId))) filter.categoryId = String(categoryId)
-    if (typeof subSlug === 'string' && subSlug.trim()) filter.subSlug = subSlug.trim()
 
     const items = await OfferAdBanner.find(filter)
       .populate('categoryId', 'name')
@@ -181,7 +134,6 @@ export async function createOfferAd(req, res, next) {
     if (!isLikelyMongoObjectId(payload.categoryId)) throw new HttpError(400, 'categoryId is required')
     const cat = await Category.findById(payload.categoryId).lean()
     if (!cat) throw new HttpError(404, 'Category not found')
-    payload.subSlug = assertSubSlugForCategory(cat, payload.subSlug)
     const created = await OfferAdBanner.create(payload)
     const populated = await OfferAdBanner.findById(created._id).populate('categoryId', 'name').lean()
     res.status(201).json({ ok: true, item: mapOfferAdItem(populated) })
@@ -213,10 +165,11 @@ export async function updateOfferAd(req, res, next) {
 
     const cat = await Category.findById(merged.categoryId).lean()
     if (!cat) throw new HttpError(404, 'Category not found')
-    merged.subSlug = assertSubSlugForCategory(cat, merged.subSlug)
 
     existing.set(merged)
+    existing.set('subSlug', undefined)
     await existing.save()
+    await OfferAdBanner.collection.updateOne({ _id: existing._id }, { $unset: { subSlug: '' } })
     await destroyCloudinaryPublicIds(
       publicIdsToDelete(beforeIds, collectOfferAdPublicIds(existing.toObject())),
     )

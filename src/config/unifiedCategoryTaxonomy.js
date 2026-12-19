@@ -1,15 +1,22 @@
 /**
  * Unified GetVia category taxonomy (Auxxbay PDF Tier 1–3 + GetVia extras).
- * Used by migration and as the canonical documentation source.
+ * Parents only — no subcategories.
  *
  * Remap defaults (approved):
- * - Finance / Finanace & Insurance → Professionals / WiseMove Professionals
- * - Marketing / Media & Advertising → Technology & IT / IT Services
+ * - Finance / Finanace & Insurance → Retail & Daily Needs
+ * - Marketing / Media & Advertising → Education & Technology
+ * - Technology & IT → Education & Technology
+ * - Travel & Tourism → Automobile & Travel
+ * - Daily Needs → Retail & Daily Needs
+ * - Daily Food & Quick Bites → Food & Dining
+ * - Professionals → Retail & Daily Needs
+ * - Local Shops & Services → Retail & Daily Needs
+ * - Fashion & Accessories → Personal Care & Beauty
+ * - Stays & Rentals → Property & Real Estate
  */
 
 import { slugifyParam } from '../utils/categorySlug.js'
 
-/** @typedef {{ title: string, description?: string }} TaxonomySub */
 /** @typedef {{
  *   name: string,
  *   slug: string,
@@ -18,21 +25,17 @@ import { slugifyParam } from '../utils/categorySlug.js'
  *   description: string,
  *   showInDailyNeeds: boolean,
  *   retain: boolean,
- *   subcategories: TaxonomySub[],
  * }} TaxonomyCategory */
 
-function cat(name, tier, icon, description, showInDailyNeeds, subs, retain = false) {
+function cat(name, tier, icon, description, showInDailyNeeds, retain = false, slugOverride = null) {
   return {
     name,
-    slug: slugifyParam(name),
+    slug: slugOverride || slugifyParam(name),
     tier,
     icon,
     description,
     showInDailyNeeds,
     retain,
-    subcategories: subs.map((title) =>
-      typeof title === 'string' ? { title, description: '' } : title,
-    ),
   }
 }
 
@@ -45,19 +48,6 @@ export const UNIFIED_CATEGORY_TAXONOMY = [
     'scissors',
     'Salons, spas, grooming, and beauty specialists.',
     false,
-    [
-      'Hair salons',
-      'Unisex salons',
-      'Bridal makeup artists',
-      'Beauty parlours',
-      'Nail studios',
-      'Spas & wellness centers',
-      'Skin clinics',
-      'Hair treatment clinics',
-      'Tattoo studios',
-      'Grooming studios (men)',
-      'Salons',
-    ],
   ),
   cat(
     'Clinics & Healthcare',
@@ -65,56 +55,13 @@ export const UNIFIED_CATEGORY_TAXONOMY = [
     'hospital',
     'Trusted clinics, diagnostics, and wellness care.',
     true,
-    [
-      'Dental clinics',
-      'Dermatology clinics',
-      'Physiotherapy centers',
-      'Ayurvedic clinics',
-      'Homeopathy clinics',
-      'Eye clinics',
-      'Pediatric clinics',
-      'General physician clinics',
-      'Diagnostic labs',
-      'Mental health clinics',
-    ],
-  ),
-  cat(
-    'Stays & Rentals',
-    1,
-    'bed',
-    'Homestays, resorts, hotels, and short-term rentals.',
-    true,
-    [
-      'Homestays',
-      'Resorts',
-      'Villas',
-      'Budget hotels',
-      'Service apartments',
-      'Hostels',
-      'Farm stays',
-      'Beach stays',
-      'Luxury stays',
-      'Short-term rentals',
-    ],
   ),
   cat(
     'Food & Dining',
     1,
     'utensils',
-    'High-value cafés, restaurants, bakeries, and cloud kitchens.',
+    'Cafés, restaurants, bakeries, cloud kitchens, and everyday eateries.',
     true,
-    [
-      'Cafés',
-      'Fine dining restaurants',
-      'Cloud kitchens',
-      'Bakeries',
-      'Dessert shops',
-      'Juice bars',
-      'Multi-cuisine restaurants',
-      'Themed cafés',
-      'Rooftop restaurants',
-      'Fast casual dining',
-    ],
   ),
 
   // —— Tier 2 ——
@@ -124,18 +71,6 @@ export const UNIFIED_CATEGORY_TAXONOMY = [
     'wrench',
     'Electricians, plumbers, cleaning, and home maintenance.',
     false,
-    [
-      'Electricians',
-      'Plumbers',
-      'AC service providers',
-      'Cleaning services',
-      'Pest control',
-      'Carpenters',
-      'Painting services',
-      'Appliance repair',
-      'CCTV installation',
-      'Water purifier services',
-    ],
   ),
   cat(
     'Fitness & Training',
@@ -143,208 +78,54 @@ export const UNIFIED_CATEGORY_TAXONOMY = [
     'dumbbell',
     'Gyms, yoga, sports coaching, and fitness programs.',
     true,
-    [
-      'Gyms',
-      'Yoga studios',
-      'Zumba classes',
-      'Personal trainers',
-      'CrossFit centers',
-      'Martial arts training',
-      'Dance studios',
-      'Swimming classes',
-      'Sports coaching',
-      'Fitness bootcamps',
-    ],
   ),
   cat(
-    'Education & Learning',
+    'Education & Technology',
     2,
     'book',
-    'Tuition, coaching, skills, and early learning.',
+    'Tuition, coaching, skills, early learning, IT services, and software.',
     true,
-    [
-      'Tuition Centers',
-      'Coaching Institutes',
-      'Spoken English Classes',
-      'Computer Training Centers',
-      'Music Classes',
-      'Art Classes',
-      'Skill Development Centers',
-      'Entrance Coaching Centers',
-      'Online Tutors',
-      'Preschool & Daycare',
-    ],
+    false,
+    'education-learning',
   ),
   cat(
-    'Retail',
+    'Retail & Daily Needs',
     2,
     'shopping-bag',
-    'Selective high-value retail and specialty stores.',
+    'Retail specialty stores, groceries, medical shops, and everyday household needs.',
     true,
-    [
-      'Boutiques',
-      'Mobile Stores',
-      'Electronics Stores',
-      'Furniture Stores',
-      'Jewellery shops',
-      'Optical Stores',
-      'Footwear stores',
-      'Gift Shops',
-      'Home decor stores',
-      'Fashion outlets',
-      'Hypermarket',
-      'Ecommerce Store',
-      'Books & Stationery',
-    ],
+    false,
+    'retail',
   ),
 
   // —— Tier 3 ——
   cat(
-    'Daily Food & Quick Bites',
-    3,
-    'takeout',
-    'Tea shops, street food, tiffin, and everyday eateries.',
-    false,
-    [
-      'Tea shops',
-      'Street food stalls',
-      'Small eateries',
-      'Fast food shops',
-      'Local bakeries',
-      'Juice stalls',
-      'Tiffin centers',
-      'Snacks shops',
-      'Ice cream parlours',
-      'Food carts',
-    ],
-  ),
-  cat(
-    'Daily Needs',
-    3,
-    'cart',
-    'Groceries, medical shops, and everyday household needs.',
-    true,
-    [
-      'Grocery stores',
-      'Medical shops',
-      'Stationery shops',
-      'Vegetable shops',
-      'Meat & fish shops',
-      'Convenience stores',
-      'Milk booths',
-      'Organic stores',
-      'Supermarkets',
-      'Household stores',
-    ],
-  ),
-  cat(
-    'Automobile & Utility',
+    'Automobile & Travel',
     3,
     'car',
-    'Vehicle service, fuel, spare parts, and transport utilities.',
+    'Vehicle service, fuel, spare parts, transport, travel bookings, and tourism.',
     false,
-    [
-      'Bike Service Centers',
-      'Car Service Centers',
-      'Petrol pumps',
-      'Car Wash',
-      'Tyre Shops',
-      'Battery Shops',
-      'Driving Schools',
-      'Spare Parts Shops',
-      'Auto electricians',
-      'Towing services',
-      'Taxi Services',
-      'Used Car Dealers',
-    ],
-  ),
-  cat(
-    'Local Shops & Services',
-    3,
-    'storefront',
-    'Neighborhood shops and everyday local services.',
     false,
-    [
-      'Hardware Stores',
-      'Mobile Repair Shops',
-      'Tailoring Shops',
-      'Printing Shops',
-      'Jana Seva Kendra',
-      'Photocopy Centers',
-      'Florists',
-      'Event Decorators',
-      'Laundry Services',
-      'Key makers',
-    ],
+    'automobile-utility',
   ),
 
   // —— GetVia retained extras ——
-  cat(
-    'Professionals',
-    0,
-    'briefcase',
-    'Professional services and WiseMove partner listings.',
-    false,
-    ['WiseMove Professionals'],
-    true,
-  ),
-  cat(
-    'Fashion & Accessories',
-    0,
-    'shirt',
-    'Apparel, jewellery, footwear, and fashion accessories.',
-    true,
-    [
-      "Men's Wear",
-      "Women's Wear",
-      "Kids' Fashion",
-      'Boutiques & Designer Wear',
-      'Bridal & Wedding Fashion',
-      'Footwear',
-      'Bags & Accessories',
-      'Jewellery & Fashion Accessories',
-      'Lingerie & Innerwear',
-      'Fashion Rental',
-      'Luxury Fashion',
-      'Sunglasses & Eyewear',
-    ],
-    true,
-  ),
-  cat(
-    'Technology & IT',
-    0,
-    'laptop',
-    'IT services, software, and digital solutions.',
-    false,
-    ['IT Services', 'Software Development'],
-    true,
-  ),
-  cat(
-    'Travel & Tourism',
-    0,
-    'suitcase',
-    'Travel bookings, tours, and tourism services.',
-    true,
-    ['Flight Booking', 'Hotel Booking', 'Travels', 'House Boats'],
-    true,
-  ),
   cat(
     'Property & Real Estate',
     0,
     'house',
     'Property listings and real estate services.',
     false,
-    ['Real Estate'],
     true,
   ),
   cat(
-    'Wedding Services',
+    'Event Management',
     0,
     'rings',
     'Bridal, decoration, and wedding rental services.',
     false,
-    ['Bridal Makeup', 'Wedding Decoration', 'Wedding rentals'],
     true,
+    'wedding-services',
   ),
 ]
 
@@ -366,6 +147,14 @@ export const CATEGORIES_TO_ARCHIVE = [
   'Fitness Products',
   'Home Decor & Lightening',
   'Home Decor & Lighting',
+  'Technology & IT',
+  'Travel & Tourism',
+  'Daily Needs',
+  'Daily Food & Quick Bites',
+  'Professionals',
+  'Local Shops & Services',
+  'Fashion & Accessories',
+  'Stays & Rentals',
 ]
 
 /**
@@ -374,92 +163,118 @@ export const CATEGORIES_TO_ARCHIVE = [
  */
 export const CATEGORY_RENAME_MAP = {
   'Maintenance Services': 'Home & Repair Services',
-  'Automobile & Transport': 'Automobile & Utility',
-  'Shopping & Retail': 'Retail',
-  'Travel &Tourism': 'Travel & Tourism',
-  'Travel & Tourism': 'Travel & Tourism',
+  'Automobile & Transport': 'Automobile & Travel',
+  'Automobile & Utility': 'Automobile & Travel',
+  'Shopping & Retail': 'Retail & Daily Needs',
+  Retail: 'Retail & Daily Needs',
+  'Retail & Daily': 'Retail & Daily Needs',
+  'Education & Learning': 'Education & Technology',
+  'Wedding Services': 'Event Management',
+  'Travel &Tourism': 'Automobile & Travel',
+  'Travel & Tourism': 'Automobile & Travel',
   'Home Decor & Lightening': 'Home Decor & Lighting',
 }
 
 /**
- * Orphan business remap: old category name (case-insensitive) → { category, subcategory }.
- * Also keyed by deleted categoryId where known from audit.
+ * Orphan business remap: old category name (case-insensitive) → { category }.
+ * Nested keys are legacy subcategory titles used only for lookup; all resolve to a parent.
  */
 export const ORPHAN_BUSINESS_REMAP = {
   Shopping: {
-    Clothing: { category: 'Fashion & Accessories', subcategory: "Women's Wear" },
-    'Grocery store': { category: 'Daily Needs', subcategory: 'Grocery stores' },
-    Supermarket: { category: 'Daily Needs', subcategory: 'Supermarkets' },
-    default: { category: 'Retail', subcategory: 'Ecommerce Store' },
+    Clothing: { category: 'Personal Care & Beauty' },
+    'Grocery store': { category: 'Retail & Daily Needs' },
+    Supermarket: { category: 'Retail & Daily Needs' },
+    default: { category: 'Retail & Daily Needs' },
   },
   Marketing: {
-    'Digital Marketing': { category: 'Technology & IT', subcategory: 'IT Services' },
-    default: { category: 'Technology & IT', subcategory: 'IT Services' },
+    'Digital Marketing': { category: 'Education & Technology' },
+    default: { category: 'Education & Technology' },
   },
   'Fashion & Clothing': {
-    "Men's Fashion": { category: 'Fashion & Accessories', subcategory: "Men's Wear" },
-    "Men’s Fashion": { category: 'Fashion & Accessories', subcategory: "Men's Wear" },
-    default: { category: 'Fashion & Accessories', subcategory: "Women's Wear" },
+    "Men's Fashion": { category: 'Personal Care & Beauty' },
+    "Men’s Fashion": { category: 'Personal Care & Beauty' },
+    default: { category: 'Personal Care & Beauty' },
   },
   'Food & Restaurants': {
-    Cafes: { category: 'Food & Dining', subcategory: 'Cafés' },
-    Cafés: { category: 'Food & Dining', subcategory: 'Cafés' },
-    default: { category: 'Food & Dining', subcategory: 'Multi-cuisine restaurants' },
+    Cafes: { category: 'Food & Dining' },
+    Cafés: { category: 'Food & Dining' },
+    default: { category: 'Food & Dining' },
   },
   'Media & Advertising': {
-    'Digital Promotions': { category: 'Technology & IT', subcategory: 'IT Services' },
-    default: { category: 'Technology & IT', subcategory: 'IT Services' },
+    'Digital Promotions': { category: 'Education & Technology' },
+    default: { category: 'Education & Technology' },
   },
   'Financial Services': {
-    Banks: { category: 'Professionals', subcategory: 'WiseMove Professionals' },
-    default: { category: 'Professionals', subcategory: 'WiseMove Professionals' },
+    Banks: { category: 'Retail & Daily Needs' },
+    default: { category: 'Retail & Daily Needs' },
   },
   'Finanace & Insurance': {
-    Insurance: { category: 'Professionals', subcategory: 'WiseMove Professionals' },
-    default: { category: 'Professionals', subcategory: 'WiseMove Professionals' },
+    Insurance: { category: 'Retail & Daily Needs' },
+    default: { category: 'Retail & Daily Needs' },
+  },
+  'Daily Food & Quick Bites': {
+    default: { category: 'Food & Dining' },
+  },
+  Professionals: {
+    'WiseMove Professionals': { category: 'Retail & Daily Needs' },
+    default: { category: 'Retail & Daily Needs' },
   },
   'Bakery & Sweets': {
-    'Snack Bakers': { category: 'Food & Dining', subcategory: 'Bakeries' },
-    default: { category: 'Food & Dining', subcategory: 'Bakeries' },
+    'Snack Bakers': { category: 'Food & Dining' },
+    default: { category: 'Food & Dining' },
   },
   'Resorts & Home stays': {
-    'Home stays': { category: 'Stays & Rentals', subcategory: 'Homestays' },
-    Homestays: { category: 'Stays & Rentals', subcategory: 'Homestays' },
-    default: { category: 'Stays & Rentals', subcategory: 'Homestays' },
+    'Home stays': { category: 'Property & Real Estate' },
+    Homestays: { category: 'Property & Real Estate' },
+    default: { category: 'Property & Real Estate' },
   },
   'Travel & Tours': {
-    Hotels: { category: 'Stays & Rentals', subcategory: 'Budget hotels' },
-    default: { category: 'Travel & Tourism', subcategory: 'Travels' },
+    Hotels: { category: 'Property & Real Estate' },
+    default: { category: 'Automobile & Travel' },
   },
   'Organic grocery': {
-    Retail: { category: 'Daily Needs', subcategory: 'Organic stores' },
-    default: { category: 'Daily Needs', subcategory: 'Grocery stores' },
+    Retail: { category: 'Retail & Daily Needs' },
+    default: { category: 'Retail & Daily Needs' },
   },
   'Fine dining': {
-    Restaurant: { category: 'Food & Dining', subcategory: 'Fine dining restaurants' },
-    default: { category: 'Food & Dining', subcategory: 'Fine dining restaurants' },
+    Restaurant: { category: 'Food & Dining' },
+    default: { category: 'Food & Dining' },
   },
   'Fitness Products': {
-    'Sports Wear': { category: 'Fashion & Accessories', subcategory: 'Footwear' },
-    'Gym Equipment': { category: 'Fitness & Training', subcategory: 'Gyms' },
-    'Protein Supplements': { category: 'Fitness & Training', subcategory: 'Gyms' },
-    default: { category: 'Fashion & Accessories', subcategory: 'Footwear' },
+    'Sports Wear': { category: 'Personal Care & Beauty' },
+    'Gym Equipment': { category: 'Fitness & Training' },
+    'Protein Supplements': { category: 'Fitness & Training' },
+    default: { category: 'Personal Care & Beauty' },
   },
   'Home Decor & Lighting': {
-    'Wall Decor': { category: 'Retail', subcategory: 'Home decor stores' },
-    'Decorative Lights': { category: 'Retail', subcategory: 'Home decor stores' },
-    'Curtains & Blinds': { category: 'Retail', subcategory: 'Home decor stores' },
-    default: { category: 'Retail', subcategory: 'Home decor stores' },
+    default: { category: 'Retail & Daily Needs' },
   },
   'Home Decor & Lightening': {
-    'Wall Decor': { category: 'Retail', subcategory: 'Home decor stores' },
-    default: { category: 'Retail', subcategory: 'Home decor stores' },
+    default: { category: 'Retail & Daily Needs' },
+  },
+  'Technology & IT': {
+    default: { category: 'Education & Technology' },
+  },
+  'Travel & Tourism': {
+    default: { category: 'Automobile & Travel' },
+  },
+  'Daily Needs': {
+    default: { category: 'Retail & Daily Needs' },
+  },
+  'Local Shops & Services': {
+    default: { category: 'Retail & Daily Needs' },
+  },
+  'Fashion & Accessories': {
+    default: { category: 'Personal Care & Beauty' },
+  },
+  'Stays & Rentals': {
+    default: { category: 'Property & Real Estate' },
   },
 }
 
 /** Deleted / orphan categoryIds from audit → remap target (category name). */
 export const ORPHAN_CATEGORY_ID_REMAP = {
-  '6a13e4462ed1411fb643a22f': 'Shopping', // deleted Shopping
+  '6a13e4462ed1411fb643a22f': 'Shopping',
   '69f8971c02acf2d83aa48db5': 'Marketing',
   '6a0d8a336b98597efb6d2041': 'Fashion & Clothing',
   '6a0d84366b98597efb6d1fd5': 'Food & Restaurants',

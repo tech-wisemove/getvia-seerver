@@ -34,6 +34,6 @@ test('scaffold injects preview editor for isolated edit mode', async () => {
 test('selectedElement accepts preview section targets', () => {
   assert.deepEqual(normalizeSelectedElement({ sectionId: 'hero' }), { sectionId: 'hero' })
   assert.deepEqual(normalizeSelectedElement({ sectionId: 'nav' }), { sectionId: 'nav' })
-  assert.deepEqual(normalizeSelectedElement({ sectionId: 'feed' }), { sectionId: 'feed' })
+  assert.deepEqual(normalizeSelectedElement({ sectionId: 'gallery' }), { sectionId: 'gallery' })
   assert.deepEqual(normalizeSelectedElement({ site: true }), { site: true })
 })

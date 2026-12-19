@@ -77,7 +77,6 @@ export function normalizeBusinessMediaBundle(bundle, apiOrigin) {
     content.offers = resolveCardImages(content.offers, 'image', apiOrigin)
     content.coreServices = resolveCardImages(content.coreServices, 'imageUrl', apiOrigin)
     content.catalogue = resolveCardImages(content.catalogue, 'image', apiOrigin)
-    content.profileFeed = resolveCardImages(content.profileFeed, 'image', apiOrigin)
   }
 
   return { ...bundle, business, content }

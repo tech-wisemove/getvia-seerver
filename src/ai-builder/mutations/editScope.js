@@ -2,7 +2,7 @@ import { AI_SECTION_TYPES } from '../constants.js'
 import { normalizeSelectedElement } from '../lib/selectedElement.js'
 import { resolveSectionId } from './targetResolver.js'
 
-const EXTRA_SECTIONS = ['nav', 'pricing', 'feed', 'testimonials', 'location', 'social']
+const EXTRA_SECTIONS = ['nav', 'pricing', 'testimonials', 'location', 'social']
 const ALL_SECTIONS = [...new Set([...AI_SECTION_TYPES, ...EXTRA_SECTIONS])]
 
 const SECTION_FILE = Object.freeze({
@@ -12,7 +12,6 @@ const SECTION_FILE = Object.freeze({
   products: 'src/components/Cards.jsx',
   offers: 'src/components/Cards.jsx',
   pricing: 'src/components/Cards.jsx',
-  feed: 'src/components/Feed.jsx',
   gallery: 'src/components/Gallery.jsx',
   testimonials: 'src/components/Testimonials.jsx',
   reviews: 'src/components/Reviews.jsx',
@@ -33,7 +32,6 @@ const SECTION_ALIASES = [
   { id: 'products', re: /\b(products?|catalogue|catalog|shop|new arrivals)\b/i },
   { id: 'offers', re: /\b(offers?|deals?|promos?|collections?)\b/i },
   { id: 'gallery', re: /\b(gallery|photos?|images grid)\b/i },
-  { id: 'feed', re: /\b(feed|updates|posts?)\b/i },
   { id: 'testimonials', re: /\b(testimonials?|quotes?)\b/i },
   { id: 'reviews', re: /\b(reviews?)\b/i },
   { id: 'faq', re: /\b(faq|faqs|frequently asked)\b/i },

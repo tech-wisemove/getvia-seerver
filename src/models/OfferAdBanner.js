@@ -3,8 +3,6 @@ import mongoose from 'mongoose'
 const offerAdBannerSchema = new mongoose.Schema(
   {
     categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
-    /** Optional: when set, banner shows only for this subcategory slug. */
-    subSlug: { type: String, default: '', trim: true, index: true },
 
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '', trim: true },
@@ -34,7 +32,6 @@ const offerAdBannerSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
-offerAdBannerSchema.index({ categoryId: 1, subSlug: 1, startDate: -1 })
+offerAdBannerSchema.index({ categoryId: 1, startDate: -1 })
 
 export const OfferAdBanner = mongoose.model('OfferAdBanner', offerAdBannerSchema)
-

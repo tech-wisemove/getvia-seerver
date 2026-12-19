@@ -77,7 +77,6 @@ function buildPrompt(sectionType, inputData) {
   const fieldKey = clamp(inputData.fieldKey || '', 80)
   const businessName = clamp(inputData.businessName || inputData.name, 80)
   const category = clamp(inputData.categoryLabel || inputData.category, 80)
-  const subcategory = clamp(inputData.subcategoryTitle || inputData.subcategory, 80)
   const city = clamp(inputData.city, 80)
   const tone = clamp(inputData.tone || 'friendly, professional, simple English', 120)
   const userPrompt = clamp(inputData.prompt, 600)
@@ -85,7 +84,6 @@ function buildPrompt(sectionType, inputData) {
   const ctx = [
     businessName ? `Business: ${businessName}` : null,
     category ? `Category: ${category}` : null,
-    subcategory ? `Subcategory: ${subcategory}` : null,
     city ? `City: ${city}` : null,
   ]
     .filter(Boolean)

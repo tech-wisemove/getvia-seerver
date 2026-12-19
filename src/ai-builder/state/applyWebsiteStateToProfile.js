@@ -42,7 +42,6 @@ export function websiteStateToContentPatch(state) {
   const offers = state.content?.offers || {}
   const core = state.content?.coreServices || {}
   const catalogue = state.content?.catalogue || {}
-  const feed = state.content?.feed || {}
 
   const patch = {
     landingSection: {
@@ -72,6 +71,8 @@ export function websiteStateToContentPatch(state) {
           linkLabel: row.linkLabel || '',
           priceActual: row.priceActual || '',
           priceOffer: row.priceOffer || '',
+          // Omitted when absent so the server keeps the stored link (see normalizeServiceLinkedOffers).
+          ...(row.serviceId !== undefined ? { serviceId: row.serviceId || '' } : {}),
         }))
       : undefined,
     corePageTitle: clampWords(str(core.title) ?? '', 8),
@@ -85,6 +86,7 @@ export function websiteStateToContentPatch(state) {
           imagePublicId: row.imagePublicId || '',
           links: row.links || '',
           linkLabel: row.linkLabel || '',
+          price: row.price || '',
         }))
       : undefined,
     productsPageTitle: clampWords(str(catalogue.title) ?? '', 8),
@@ -99,18 +101,6 @@ export function websiteStateToContentPatch(state) {
           price: row.price || '',
           link: row.link || '',
           linkLabel: row.linkLabel || '',
-        }))
-      : undefined,
-    feedPageTitle: str(feed.title) ?? '',
-    feedPageDescription: str(feed.description) ?? '',
-    profileFeed: Array.isArray(feed.items)
-      ? feed.items.map((row) => ({
-          ...(row.id && !String(row.id).startsWith('feed-') ? { _id: row.id } : {}),
-          title: row.title || '',
-          description: row.description || '',
-          image: row.image || '',
-          imagePublicId: row.imagePublicId || '',
-          link: row.link || '',
         }))
       : undefined,
   }

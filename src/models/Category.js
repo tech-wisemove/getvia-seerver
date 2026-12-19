@@ -1,6 +1,5 @@
 import mongoose from 'mongoose'
 
-/** Supports legacy seed data where subcategories were plain strings. */
 const categorySchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -23,12 +22,6 @@ const categorySchema = new mongoose.Schema(
     showInDailyNeeds: { type: Boolean, default: false },
     /** Soft-archive flag; inactive categories are hidden from public/onboarding lists. */
     isActive: { type: Boolean, default: true },
-    /**
-     * Embedded subcategories. Preferred shape:
-     * { title, slug, description, logoUrl, coverImageUrl, logoPublicId, coverImagePublicId }
-     * Legacy plain strings are still accepted.
-     */
-    subcategories: { type: [mongoose.Schema.Types.Mixed], default: [] },
   },
   { timestamps: true },
 )

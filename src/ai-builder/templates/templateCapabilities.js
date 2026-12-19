@@ -1,6 +1,7 @@
 import { ALL_TEMPLATE_IDS } from '../../constants/planEntitlements.js'
 import { GETVIA_SECTION_IDS } from '../constants.js'
 import { SEMANTIC_KEYS } from '../../config/gvSemanticMeta.js'
+import { CATEGORY_TEMPLATE_CATALOG } from '../../config/categoryTemplateCatalog.js'
 
 const EDITABLE_CONTENT = [
   'description',
@@ -17,7 +18,6 @@ const EDITABLE_CONTENT = [
   'catalogue.title',
   'catalogue.items',
   'gallery',
-  'feed.items',
 ]
 
 const FUNCTIONS = ['call', 'whatsapp', 'enquiry', 'email', 'directions', 'social']
@@ -38,6 +38,13 @@ const LABELS = {
   'template-thirteen': 'Travel',
   'template-fourteen': 'Café',
   'template-fifteen': 'Tours',
+  'template-sixteen': 'Fitness club',
+  'template-seventeen': 'Academy',
+  'template-eighteen': 'Events & weddings',
+  'template-nineteen': 'Developer / realty',
+  'template-twenty': 'Salon & spa',
+  'template-twenty-one': 'Resort & stays',
+  ...Object.fromEntries(CATEGORY_TEMPLATE_CATALOG.map((t) => [t.id, `${t.categoryName} · ${t.styleLabel} (${t.name})`])),
 }
 
 export function getTemplateCapability(templateId) {

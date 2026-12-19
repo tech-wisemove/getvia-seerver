@@ -134,7 +134,6 @@ const LABELS = {
   offers: 'Offers',
   products: 'Products',
   services: 'Services',
-  feed: 'Feed',
   gallery: 'Gallery',
   testimonials: 'Stories',
   reviews: 'Reviews',
@@ -362,29 +361,6 @@ export default function Social() {
 }
 `
 
-const FEED_JSX = `import business from '../data/business.json'
-
-export default function Feed() {
-  const items = business.feed || []
-  if (!items.length) return null
-  return (
-    <section id="feed" className="section" data-getvia-section="feed">
-      <h2>{business.feedTitle || 'Updates'}</h2>
-      <div className="grid">
-        {items.map((item, i) => (
-          <article key={item.name || i} className="card">
-            {item.image ? <img src={item.image} alt="" /> : null}
-            <h3>{item.name}</h3>
-            <p>{item.description}</p>
-            {item.link ? <a className="btn ghost" href={item.link}>Open</a> : null}
-          </article>
-        ))}
-      </div>
-    </section>
-  )
-}
-`
-
 const TESTIMONIALS_JSX = `import business from '../data/business.json'
 
 export default function Testimonials() {
@@ -455,7 +431,6 @@ import Hero from './components/Hero.jsx'
 import About from './components/About.jsx'
 import Cards from './components/Cards.jsx'
 import Gallery from './components/Gallery.jsx'
-import Feed from './components/Feed.jsx'
 import Testimonials from './components/Testimonials.jsx'
 import Reviews from './components/Reviews.jsx'
 import Contact from './components/Contact.jsx'
@@ -482,7 +457,6 @@ export default function App() {
         if (id === 'products') return <Cards key="products" id="products" title="Products" items={business.products} kind="product" />
         if (id === 'offers') return <Cards key="offers" id="offers" title="Offers" items={business.offers} />
         if (id === 'pricing') return <Cards key="pricing" id="pricing" title="Pricing" items={business.pricing || business.offers} />
-        if (id === 'feed') return <Feed key="feed" />
         if (id === 'testimonials') return <Testimonials key="testimonials" />
         if (id === 'reviews') return <Reviews key="reviews" />
         if (id === 'gallery') return <Gallery key="gallery" />
@@ -787,8 +761,6 @@ export function businessJsonFrom({ profile, prompt, plan, websiteState } = {}) {
     services: (content.coreServices || []).map(named).filter((row) => row?.name),
     products: (content.catalogue || []).map(named).filter((row) => row?.name),
     offers: (content.offers || []).map(named).filter((row) => row?.name),
-    feed: (content.feed || content.profileFeed || []).map(named).filter((row) => row?.name),
-    feedTitle: pickFact(content.feedPageTitle, content.feedTitle, 'Updates'),
     gallery: content.gallery || [],
     faq: [],
     testimonials: (content.testimonials || []).map((row) => ({
@@ -856,7 +828,6 @@ export async function writeViteScaffold({ workspaceDir, business, overwrite = fa
     'src/components/About.jsx': ABOUT_JSX,
     'src/components/Cards.jsx': CARDS_JSX,
     'src/components/Gallery.jsx': GALLERY_JSX,
-    'src/components/Feed.jsx': FEED_JSX,
     'src/components/Testimonials.jsx': TESTIMONIALS_JSX,
     'src/components/Reviews.jsx': REVIEWS_JSX,
     'src/components/Contact.jsx': CONTACT_JSX,

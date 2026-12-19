@@ -45,7 +45,6 @@ export function emptyWebsiteState() {
       gallery: [],
       faq: { title: '', items: [] },
       reviews: { title: '', items: [] },
-      feed: { title: '', description: '', items: [] },
       cta: { title: '', description: '', buttonLabel: '' },
     },
     functionality: {

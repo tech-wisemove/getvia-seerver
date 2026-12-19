@@ -1,4 +1,9 @@
-/** Ordered template ids — first N are allowed when plan limits template count. */
+import { CATEGORY_TEMPLATE_IDS } from '../config/categoryTemplateCatalog.js'
+
+/**
+ * Every known template id (the original 21, then the 50 category templates).
+ * All of them are available on every plan.
+ */
 export const ALL_TEMPLATE_IDS = [
   'template-one',
   'template-two',
@@ -15,6 +20,13 @@ export const ALL_TEMPLATE_IDS = [
   'template-thirteen',
   'template-fourteen',
   'template-fifteen',
+  'template-sixteen',
+  'template-seventeen',
+  'template-eighteen',
+  'template-nineteen',
+  'template-twenty',
+  'template-twenty-one',
+  ...CATEGORY_TEMPLATE_IDS,
 ]
 
 export const DEFAULT_FREE_ENTITLEMENTS = {

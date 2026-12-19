@@ -63,7 +63,6 @@ const businessSchema = new mongoose.Schema(
       index: true,
     },
     category: { type: String, default: '' },
-    subcategory: { type: String, default: '' },
     address: { type: String, default: '' },
     /** Full line from geocoder (Google / etc.) */
     formattedAddress: { type: String, default: '' },
@@ -141,6 +140,14 @@ const businessSchema = new mongoose.Schema(
     planExpiresAt: { type: Date, default: null },
     themeSettings: { type: themeSettingsSchema, default: () => ({}) },
     phone: { type: String, default: '' },
+    phones: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (phones) => !Array.isArray(phones) || phones.length <= 5,
+        message: 'A business can have at most 5 phone numbers',
+      },
+    },
     contactName: { type: String, default: '' },
     contactEmail: { type: String, default: '' },
     whatsappHref: { type: String, default: '' },

@@ -14,6 +14,7 @@ import {
   completeBusinessOnboarding,
   createBusinessForOwner,
   getBusinessDetailBundle,
+  resolvePatchedGallery,
 } from '../services/businessProfileMutations.js'
 import {
   assertGalleryWithinPlan,
@@ -79,10 +80,8 @@ export async function updateBusiness(req, res, next) {
     if (business.ownerId.toString() !== req.user._id.toString()) {
       throw new HttpError(403, 'Not your business')
     }
-    const nextTemplate = req.body?.themeSettings?.template
-    if (nextTemplate) {
-      await assertTemplateAllowed(id, nextTemplate)
-    }
+    // Every template is open on every plan; only unknown ids are rejected.
+    assertTemplateAllowed(req.body?.themeSettings?.template)
     await applyBusinessUpdate(business, req.body)
     res.json({ ok: true, business })
   } catch (e) {
@@ -140,8 +139,10 @@ export async function updateBusinessContent(req, res, next) {
     const existing = await BusinessContent.findOne({ businessId: id }).lean()
     const prevOfferCount = (existing?.offers || []).length
 
-    if (req.body?.gallery !== undefined) {
-      await assertGalleryWithinPlan(id, req.body.gallery)
+    // Gallery may arrive as a list or as named `gallery-N` image slots — check what will be saved.
+    const nextGallery = resolvePatchedGallery(existing, req.body || {})
+    if (nextGallery !== undefined) {
+      await assertGalleryWithinPlan(id, nextGallery)
     }
     if (req.body?.offers !== undefined) {
       await assertAndConsumeOfferPosts(id, prevOfferCount, (req.body.offers || []).length)

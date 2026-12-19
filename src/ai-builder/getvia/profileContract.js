@@ -21,7 +21,6 @@ export const GETVIA_WORKSPACE_SECTIONS = Object.freeze([
   'offers',
   'products',
   'services',
-  'feed',
   'gallery',
   'testimonials',
   'reviews',
@@ -46,7 +45,6 @@ export const GETVIA_TO_WORKSPACE = Object.freeze({
   contact: 'contact',
   hours: 'hours',
   social: 'social',
-  feed: 'feed',
   footer: 'footer',
 })
 
@@ -91,7 +89,6 @@ export function sectionsFromGetviaProfile({ profile, websiteState, plan, prompt 
   if (hasItems(content.offers)) available.add('offers')
   if (hasItems(content.coreServices)) available.add('services')
   if (hasItems(content.catalogue)) available.add('products')
-  if (hasItems(content.feed) || hasItems(content.profileFeed)) available.add('feed')
   if (hasImages(content.gallery)) available.add('gallery')
   if (hasItems(content.testimonials)) available.add('testimonials')
   if ((reviews.reviewCount || 0) > 0 || hasItems(reviews.recent) || hasItems(content.reviews)) available.add('reviews')
@@ -156,7 +153,6 @@ export function functionalityFromProfile(profile = {}) {
     services: hasItems(profile.content?.coreServices),
     offers: hasItems(profile.content?.offers),
     gallery: hasImages(profile.content?.gallery),
-    feed: hasItems(profile.content?.feed) || hasItems(profile.content?.profileFeed),
     reviews: (profile.reviews?.reviewCount || 0) > 0 || hasItems(profile.reviews?.recent),
   }
 }
@@ -215,7 +211,7 @@ export function productBriefLines({ mode, novelty, designDna, functionality, sco
     `GetVia = ${PRODUCT_RULE.getvia}. AI = ${PRODUCT_RULE.ai}. User = ${PRODUCT_RULE.user}.`,
     'This is a design transformation of an existing GetVia profile — not a generic website generator.',
     'Never invent business name, phone, email, WhatsApp, products, services, offers, gallery, or reviews when GetVia data exists (or when those fields are intentionally empty).',
-    'STRUCTURE (GetVia): sections, data bindings, enquiry, WhatsApp, phone, products, services, offers, gallery, feed, reviews, location, hours, social.',
+    'STRUCTURE (GetVia): sections, data bindings, enquiry, WhatsApp, phone, products, services, offers, gallery, reviews, location, hours, social.',
     'DESIGN (AI): colors, type, spacing, hero composition, card language, nav, image treatment, animation, visual personality.',
     mode ? `Design mode: ${mode}${novelty != null ? ` (novelty ${novelty}/5)` : ''}.` : '',
     designDna?.visualDirection ? `Design DNA direction: ${designDna.visualDirection}.` : '',

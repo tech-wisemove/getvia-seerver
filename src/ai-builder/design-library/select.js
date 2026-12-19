@@ -68,7 +68,6 @@ export function selectDesignComposition({
     gallery: pickVariant('gallery', industry.gallery, 'gallery'),
     testimonials: pickVariant('testimonials', null, 'testimonials'),
     reviews: pickVariant('reviews', null, 'reviews'),
-    feed: pickVariant('feed', null, 'feed'),
     contact: pickVariant('contact', null, 'contact'),
     location: pickVariant('location', null, 'location'),
     hours: pickVariant('hours', null, 'hours'),

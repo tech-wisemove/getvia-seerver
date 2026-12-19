@@ -15,19 +15,6 @@ export function exactFieldRegex(value) {
   return new RegExp(`^${escapeRegex(trimmed)}$`, 'i')
 }
 
-function normalizeLabel(value) {
-  return String(value || '')
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase()
-}
-
-function subcategoryTitle(raw) {
-  if (typeof raw === 'string') return raw.trim()
-  if (raw && typeof raw === 'object') return String(raw.title || raw.name || '').trim()
-  return ''
-}
-
 /**
  * Resolve category document from id or exact name.
  * @param {{ categoryId?: string, category?: string }} params
@@ -44,14 +31,13 @@ export async function resolveCategoryDoc({ categoryId, category }) {
 }
 
 /**
- * Strict category/subcategory match for business listings.
+ * Strict category match for business listings.
  * - Prefer categoryId when known (no loose substring on category text).
  * - Legacy rows without categoryId: exact category name only.
- * - Subcategory: exact title match only.
  *
  * @returns {Promise<object[]>} Mongo filter fragments to AND into a query
  */
-export async function buildStrictCategoryClauses({ categoryId, category, subcategory }) {
+export async function buildStrictCategoryClauses({ categoryId, category }) {
   const clauses = []
   const catDoc = await resolveCategoryDoc({ categoryId, category })
 
@@ -70,24 +56,6 @@ export async function buildStrictCategoryClauses({ categoryId, category, subcate
   } else if (category) {
     const re = exactFieldRegex(category)
     if (re) clauses.push({ category: re })
-  }
-
-  const subRaw = String(subcategory || '').trim()
-  if (subRaw) {
-    if (catDoc?.subcategories?.length) {
-      const allowed = new Set(
-        catDoc.subcategories.map((s) => normalizeLabel(subcategoryTitle(s))).filter(Boolean),
-      )
-      const normalizedSub = normalizeLabel(subRaw)
-      if (allowed.has(normalizedSub)) {
-        clauses.push({ subcategory: exactFieldRegex(subRaw) })
-      } else {
-        // Unknown sub slug — return nothing rather than loose partial matches.
-        clauses.push({ $expr: { $eq: [1, 0] } })
-      }
-    } else {
-      clauses.push({ subcategory: exactFieldRegex(subRaw) })
-    }
   }
 
   return clauses
@@ -110,13 +78,4 @@ export function buildParentCategoryMatch(categoryObjectId, categoryName) {
     })
   }
   return { $or: or }
-}
-
-/**
- * Subcategory listing count match under a parent category.
- */
-export function buildSubcategoryCountMatch(parentMatch, subcategoryTitleValue) {
-  const subRe = exactFieldRegex(subcategoryTitleValue)
-  if (!subRe) return parentMatch
-  return { $and: [parentMatch, { subcategory: subRe }] }
 }

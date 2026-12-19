@@ -4,10 +4,18 @@ const PATTERNS = [
   {
     id: 'salon',
     match: /salon|beauty|spa|bridal|makeup|hair|nail|grooming|tattoo|personal care/i,
-    preferredTemplates: ['template-six', 'template-four', 'template-one'],
+    preferredTemplates: ['template-six', 'template-four', 'template-one', 'template-twenty'],
     emphasize: ['gallery', 'core-services', 'testimonials'],
     ctas: ['whatsapp', 'call'],
     structuredDataType: 'BeautySalon',
+  },
+  {
+    id: 'lodging',
+    match: /resort|homestay|home stay|villa|cottage|guest ?house|lodge|plantation stay|farm stay/i,
+    preferredTemplates: ['template-twenty-one', 'template-thirteen', 'template-fifteen'],
+    emphasize: ['catalogue', 'gallery', 'map'],
+    ctas: ['whatsapp', 'call'],
+    structuredDataType: 'LodgingBusiness',
   },
   {
     id: 'restaurant',
@@ -28,7 +36,7 @@ const PATTERNS = [
   {
     id: 'realestate',
     match: /real estate|property|homes|housing|stays|rentals|homestay|resort/i,
-    preferredTemplates: ['template-thirteen', 'template-five', 'template-one'],
+    preferredTemplates: ['template-thirteen', 'template-five', 'template-one', 'template-nineteen'],
     emphasize: ['gallery', 'catalogue', 'map'],
     ctas: ['call', 'whatsapp', 'enquiry'],
     structuredDataType: 'RealEstateAgent',
@@ -44,7 +52,7 @@ const PATTERNS = [
   {
     id: 'fitness',
     match: /fitness|gym|yoga|zumba|crossfit|sports coaching|martial arts/i,
-    preferredTemplates: ['template-eleven', 'template-twelve', 'template-one'],
+    preferredTemplates: ['template-eleven', 'template-twelve', 'template-one', 'template-sixteen'],
     emphasize: ['core-services', 'gallery', 'testimonials'],
     ctas: ['whatsapp', 'call'],
     structuredDataType: 'ExerciseGym',
@@ -52,7 +60,7 @@ const PATTERNS = [
   {
     id: 'education',
     match: /education|tuition|coaching|learning|preschool|daycare|tutor/i,
-    preferredTemplates: ['template-ten', 'template-three', 'template-one'],
+    preferredTemplates: ['template-ten', 'template-three', 'template-one', 'template-seventeen'],
     emphasize: ['core-services', 'contact', 'testimonials'],
     ctas: ['call', 'enquiry', 'whatsapp'],
     structuredDataType: 'EducationalOrganization',

@@ -142,10 +142,12 @@ export async function resolveBusinessEntitlements(businessId) {
   }
 }
 
-export function allowedTemplateIds(entitlements) {
-  const count = entitlements.templateCount
-  if (count == null) return [...ALL_TEMPLATE_IDS]
-  return ALL_TEMPLATE_IDS.slice(0, Math.max(0, count))
+/**
+ * Every template is available on every plan (templateCount is a retired entitlement and ignored).
+ * Kept as a function so callers (plan usage summary, AI builder) don't change.
+ */
+export function allowedTemplateIds() {
+  return [...ALL_TEMPLATE_IDS]
 }
 
 function monthKey(d = new Date()) {
@@ -248,15 +250,11 @@ export async function assertGalleryWithinPlan(businessId, nextGalleryUrls) {
   }
 }
 
-export async function assertTemplateAllowed(businessId, templateId) {
+/** Rejects unknown template ids. Plans no longer limit which templates a business may use. */
+export function assertTemplateAllowed(templateId) {
   if (!templateId) return
-  const { entitlements } = await resolveBusinessEntitlements(businessId)
-  const allowed = allowedTemplateIds(entitlements)
-  if (!allowed.includes(templateId)) {
-    throw new HttpError(
-      403,
-      `Your plan includes ${allowed.length} template${allowed.length === 1 ? '' : 's'}. Upgrade to unlock more layouts.`,
-    )
+  if (!ALL_TEMPLATE_IDS.includes(String(templateId))) {
+    throw new HttpError(400, 'Unknown template')
   }
 }
 

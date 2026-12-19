@@ -20,6 +20,7 @@ export function collectCategoryPublicIds(doc) {
   if (doc.logoPublicId) ids.push(doc.logoPublicId)
   if (doc.coverImagePublicId) ids.push(doc.coverImagePublicId)
   for (const s of doc.subcategories || []) {
+    // Legacy nested media from pre-parents-only taxonomy; still clean up if present.
     if (s && typeof s === 'object') {
       if (s.logoPublicId) ids.push(s.logoPublicId)
       if (s.coverImagePublicId) ids.push(s.coverImagePublicId)
@@ -88,7 +89,7 @@ export function collectBusinessContentPublicIds(content) {
   const ls = content.landingSection || {}
   if (ls.bannerImagePublicId) ids.push(ls.bannerImagePublicId)
   if (ls.welcomeImagePublicId) ids.push(ls.welcomeImagePublicId)
-  for (const key of ['offers', 'coreServices', 'catalogue', 'profileFeed']) {
+  for (const key of ['offers', 'coreServices', 'catalogue']) {
     for (const item of content[key] || []) {
       if (item?.imagePublicId) ids.push(item.imagePublicId)
     }

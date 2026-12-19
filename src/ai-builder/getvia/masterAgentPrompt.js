@@ -26,12 +26,12 @@ Goal: transform structured Getvia business data into a unique, professional, pro
 7. Visually distinct from other generated sites while preserving Getvia profile structure.
 
 ## SOURCE OF TRUTH
-Getvia business database is authoritative (name, category, description, logo, images, services, products, offers, gallery, testimonials, reviews, contact, WhatsApp, phone, email, address, location, hours, social, feed, booking, metadata).
+Getvia business database is authoritative (name, category, description, logo, images, services, products, offers, gallery, testimonials, reviews, contact, WhatsApp, phone, email, address, location, hours, social, booking, metadata).
 Never fabricate prices, phones, addresses, reviews, awards, certifications, claims, services, products, hours, or social profiles.
 If data is missing, design gracefully around what exists — do not invent filler content.
 
 ## INFORMATION ARCHITECTURE
-Required conceptual sections (preserve compatibility): Landing/Hero, Welcome/About, Offers, Products, Services, Profile Feed, Gallery, Testimonials/Reviews, Location, Contact, Footer.
+Required conceptual sections (preserve compatibility): Landing/Hero, Welcome/About, Offers, Products, Services, Gallery, Testimonials/Reviews, Location, Contact, Footer.
 You may change presentation, reorder for UX, merge related sections visually, hide empty sections, add supporting visual subsections.
 You must NOT destroy the underlying business information architecture or data bindings.
 

@@ -15,7 +15,6 @@ import { discoverBusinesses as runDiscoverBusinesses } from '../services/busines
 import {
   buildParentCategoryMatch,
   buildStrictCategoryClauses,
-  buildSubcategoryCountMatch,
 } from '../services/categoryBusinessFilter.service.js'
 import { structuredDataTypeForCategory } from '../ai-builder/templates/categoryPatterns.js'
 import { PUBLIC_PROFILE_PATH, getPublicSiteOrigin } from '../ai-builder/constants.js'
@@ -41,42 +40,6 @@ async function publicMatch() {
 
 function isLikelyMongoObjectId(id) {
   return typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id)
-}
-
-function normalizeSubcategory(s) {
-  if (typeof s === 'string') {
-    const title = s
-    return {
-      title,
-      slug: slugifyParam(title),
-      description: '',
-      logoUrl: '',
-      coverImageUrl: '',
-      logoPublicId: '',
-      coverImagePublicId: '',
-    }
-  }
-  if (!s || typeof s !== 'object') {
-    return {
-      title: '',
-      slug: '',
-      description: '',
-      logoUrl: '',
-      coverImageUrl: '',
-      logoPublicId: '',
-      coverImagePublicId: '',
-    }
-  }
-  const title = s.title || s.name || ''
-  return {
-    title,
-    slug: String(s.slug || '').trim() || slugifyParam(title),
-    description: s.description || '',
-    logoUrl: s.logoUrl || '',
-    coverImageUrl: s.coverImageUrl || '',
-    logoPublicId: s.logoPublicId || '',
-    coverImagePublicId: s.coverImagePublicId || '',
-  }
 }
 
 /** Short TTL cache — listing counts are expensive (N+1 countDocuments). */
@@ -112,21 +75,6 @@ export async function listPublicCategories(req, res, next) {
           ? await Business.countDocuments({ ...base, ...parentMatch })
           : 0
 
-        const subcategories = await Promise.all(
-          (c.subcategories || []).map(async (raw) => {
-            const s = normalizeSubcategory(raw)
-            const st = (s.title || '').trim()
-            let subListingCount = 0
-            if (includeCounts && st) {
-              subListingCount = await Business.countDocuments({
-                ...base,
-                ...buildSubcategoryCountMatch(parentMatch, st),
-              })
-            }
-            return { ...s, listingCount: subListingCount }
-          }),
-        )
-
         return {
           id: c._id.toString(),
           name: c.name,
@@ -142,7 +90,6 @@ export async function listPublicCategories(req, res, next) {
           showInDailyNeeds: Boolean(c.showInDailyNeeds),
           isActive: c.isActive !== false,
           listingCount,
-          subcategories,
         }
       }),
     )
@@ -174,13 +121,12 @@ export async function discoverBusinesses(req, res, next) {
 
 export async function searchBusinesses(req, res, next) {
   try {
-    const { q, category, categoryId, subcategory, limit = 24, skip = 0 } = req.query
+    const { q, category, categoryId, limit = 24, skip = 0 } = req.query
 
     const base = await publicMatch()
     const extraClauses = await buildStrictCategoryClauses({
       categoryId,
       category,
-      subcategory,
     })
 
     const qStr = q ? String(q).trim() : ''
@@ -380,21 +326,13 @@ function parseFiniteDate(raw) {
 
 /**
  * Public offer ad banners created by SUPER_ADMIN.
- * GET /public/offer-ads?categoryId=<mongoId>&subSlug=<slug>&home=1&includeExpired=1&includeInactive=1
+ * GET /public/offer-ads?categoryId=<mongoId>&home=1&includeExpired=1&includeInactive=1
  */
 export async function offerAds(req, res, next) {
   try {
-    const { categoryId, subSlug, home, includeInactive, includeExpired } = req.query
+    const { categoryId, home, includeInactive, includeExpired } = req.query
     const filter = {}
     if (categoryId && isLikelyMongoObjectId(String(categoryId))) filter.categoryId = String(categoryId)
-    const subSlugTrimmed = typeof subSlug === 'string' ? subSlug.trim() : ''
-    if (subSlugTrimmed) {
-      // Subcategory page: ads for this sub + category-wide ads (empty subSlug).
-      filter.$or = [{ subSlug: subSlugTrimmed }, { subSlug: '' }, { subSlug: null }]
-    } else if (categoryId && isLikelyMongoObjectId(String(categoryId))) {
-      // Category page (no sub): only category-wide ads, not sub-specific ones.
-      filter.$or = [{ subSlug: '' }, { subSlug: null }]
-    }
     if (home === '1' || home === 'true') filter.showOnHome = true
     if (!(includeInactive === '1' || includeInactive === 'true')) filter.isActive = true
 
@@ -412,7 +350,6 @@ export async function offerAds(req, res, next) {
       items: items.map((x) => ({
         id: x._id.toString(),
         categoryId: x.categoryId?.toString?.() ?? String(x.categoryId),
-        subSlug: x.subSlug || '',
         title: x.title,
         description: x.description || '',
         offerPercentage: x.offerPercentage ?? null,
@@ -529,7 +466,6 @@ export function serializeListItem(b, extras = {}) {
     id: b._id.toString(),
     name: b.name,
     category: b.category,
-    subcategory: b.subcategory,
     logo: extras.logo || b.logo,
     businessMode,
     address: b.address,
@@ -615,12 +551,16 @@ function profileSeo(b, content) {
     ogTitle: title,
     ogDescription: desc,
     ogImage,
-    structuredDataType: structuredDataTypeForCategory(category, b.subcategory),
+    structuredDataType: structuredDataTypeForCategory(category),
   }
 }
 
-async function serializeDetail(b, content, reviews) {
-  const detail = {
+/**
+ * Business fields a profile template renders. Shared by the public profile (GET /business/:id) and
+ * the owner's onboarding preview (GET /preview/:token) so both render from the same saved data.
+ */
+export function serializeProfileBusiness(b, content, reviews) {
+  return {
     ...serializeListItem(b),
     description: b.description,
     openingHours: b.openingHours,
@@ -630,7 +570,7 @@ async function serializeDetail(b, content, reviews) {
     contactEmail: b.contactEmail,
     onboardingCompletedAt: b.onboardingCompletedAt,
     content: content || null,
-    reviews: reviews.map((r) => ({
+    reviews: (reviews || []).map((r) => ({
       id: r._id.toString(),
       rating: r.rating,
       comment: r.comment,
@@ -638,6 +578,12 @@ async function serializeDetail(b, content, reviews) {
       userPhotoURL: r.userId?.photoURL || '',
       createdAt: r.createdAt,
     })),
+  }
+}
+
+async function serializeDetail(b, content, reviews) {
+  const detail = {
+    ...serializeProfileBusiness(b, content, reviews),
     seo: profileSeo(b, content),
     aiWebsite: null,
   }

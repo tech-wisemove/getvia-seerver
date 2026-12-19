@@ -13,9 +13,9 @@ import { DIRECTION_IDS } from '../../../agent/visual/design-explorer/catalog.js'
 import { planV2 } from '../v2/planner.js'
 import { designDirectionForCategory } from '../getvia/profileContract.js'
 
-test('design library has 100+ component variants and expanded directions', () => {
+test('design library has 99+ component variants and expanded directions', () => {
   const summary = designLibraryCatalogSummary()
-  assert.ok(summary.componentVariants >= 100, `expected >=100 variants, got ${summary.componentVariants}`)
+  assert.ok(summary.componentVariants >= 99, `expected >=99 variants, got ${summary.componentVariants}`)
   assert.ok(DIRECTION_IDS.length >= 20, `expected >=20 directions, got ${DIRECTION_IDS.length}`)
   assert.ok(DESIGN_PRINCIPLES.length >= 25)
   assert.ok(INDUSTRY_IDS.length >= 20)

@@ -155,7 +155,7 @@ export async function writeDesignSystem(workspaceDir, spec, { preserveCss = fals
   const files = {
     'tokens.js': tokensSource(spec),
     'theme.js': `import { tokens } from './tokens.js'\nexport const theme = tokens\nexport default theme\n`,
-    'components.js': `export const primitives = ['Button', 'Card', 'Nav', 'Hero', 'About', 'Offers', 'Products', 'Services', 'Feed', 'Gallery', 'Testimonials', 'Reviews', 'Contact', 'Location', 'BusinessInfo', 'Footer']\n`,
+    'components.js': `export const primitives = ['Button', 'Card', 'Nav', 'Hero', 'About', 'Offers', 'Products', 'Services', 'Gallery', 'Testimonials', 'Reviews', 'Contact', 'Location', 'BusinessInfo', 'Footer']\n`,
   }
   const written = []
   if (!preserveTokens) {

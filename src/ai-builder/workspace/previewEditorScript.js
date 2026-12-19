@@ -13,7 +13,7 @@ export const PREVIEW_EDITOR_JS = `const MSG = {
   TEXT: 'getvia-preview-text',
 }
 
-const SECTION_RE = /^(hero|about|offers|products|services|feed|gallery|testimonials|reviews|faq|pricing|cta|contact|location|hours|social|footer|nav)$/i
+const SECTION_RE = /^(hero|about|offers|products|services|gallery|testimonials|reviews|faq|pricing|cta|contact|location|hours|social|footer|nav)$/i
 const TEXT_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'SPAN', 'A', 'LI', 'LABEL', 'BUTTON', 'CITE', 'SUMMARY', 'FIGCAPTION'])
 
 let editMode = false

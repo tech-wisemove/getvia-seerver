@@ -14,7 +14,6 @@ export const GETVIA_SECTION_IDS = [
   'contact',
   'hours',
   'social',
-  'feed',
   'footer',
 ]
 
@@ -25,7 +24,6 @@ export const AI_SECTION_TYPES = [
   'services',
   'products',
   'offers',
-  'feed',
   'gallery',
   'faq',
   'testimonials',

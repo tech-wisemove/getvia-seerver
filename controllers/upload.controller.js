@@ -93,6 +93,8 @@ export async function uploadImageHandler(req, res, next) {
       ok: true,
       secure_url: uploaded.secure_url,
       public_id: uploaded.public_id,
+      width: uploaded.width ?? null,
+      height: uploaded.height ?? null,
       urls,
     })
   } catch (e) {

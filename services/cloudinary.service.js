@@ -5,10 +5,12 @@ import {
   isCloudinaryConfigured,
 } from '../config/cloudinary.js'
 
-const DEFAULT_UPLOAD_OPTS = {
-  quality: 'auto',
-  fetch_format: 'auto',
-}
+/**
+ * No incoming transformation: the stored master keeps the uploaded quality and size.
+ * Optimisation (f_auto, q_auto, width limits, crops) is applied at delivery time instead
+ * (frontend/src/lib/cloudinaryDelivery.js), so originals can be re-framed without quality loss.
+ */
+const DEFAULT_UPLOAD_OPTS = {}
 
 function ensureConfigured() {
   if (!isCloudinaryConfigured()) {

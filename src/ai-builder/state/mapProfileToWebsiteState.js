@@ -34,7 +34,6 @@ export function mapProfileToWebsiteState({ business, content, siteId }) {
   const hasGallery = (c.gallery || []).filter(Boolean).length > 0
   const hasHours = Array.isArray(b.openingHours) && b.openingHours.some((h) => h && !h.closed)
 
-  const hasFeed = (c.profileFeed || []).length > 0
   const hasSocial = Object.values(b.socialLinks || {}).some((v) => str(v))
   const hasMap = Boolean(str(b.googleMapLink) || b.mapLocation?.coordinates?.lat || b.location?.coordinates)
 
@@ -44,7 +43,6 @@ export function mapProfileToWebsiteState({ business, content, siteId }) {
     offers: hasOffers,
     services: hasServices,
     products: hasCatalogue,
-    feed: hasFeed,
     gallery: hasGallery,
     faq: false,
     testimonials: false,
@@ -92,6 +90,7 @@ export function mapProfileToWebsiteState({ business, content, siteId }) {
       linkLabel: str(row.linkLabel),
       priceActual: str(row.priceActual),
       priceOffer: str(row.priceOffer),
+      serviceId: str(row.serviceId),
     })),
   }
   state.content.coreServices = {
@@ -105,6 +104,7 @@ export function mapProfileToWebsiteState({ business, content, siteId }) {
       imagePublicId: str(row.imagePublicId),
       links: str(row.links),
       linkLabel: str(row.linkLabel),
+      price: str(row.price),
     })),
   }
   state.content.catalogue = {
@@ -124,18 +124,6 @@ export function mapProfileToWebsiteState({ business, content, siteId }) {
   state.content.gallery = (c.gallery || []).filter(Boolean).map((url) => str(url))
   state.content.faq = { title: 'Frequently asked questions', items: [] }
   state.content.reviews = { title: 'Reviews', items: [] }
-  state.content.feed = {
-    title: str(c.feedPageTitle),
-    description: str(c.feedPageDescription),
-    items: mapItems(c.profileFeed, (row, i) => ({
-      id: row._id ? String(row._id) : `feed-${i}`,
-      title: str(row.title),
-      description: str(row.description),
-      image: str(row.image),
-      imagePublicId: str(row.imagePublicId),
-      link: str(row.link),
-    })),
-  }
 
   state.settings.serviceOrder = state.content.coreServices.items.map((item) => item.id)
   state.settings.businessName = str(b.name)

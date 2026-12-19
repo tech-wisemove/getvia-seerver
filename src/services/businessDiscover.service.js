@@ -59,7 +59,7 @@ function buildTextFilter(qStr, { excludeCategoryFields = false } = {}) {
     const re = new RegExp(esc, 'i')
     fieldExprs.push({ name: re })
     if (!excludeCategoryFields) {
-      fieldExprs.push({ category: re }, { subcategory: re })
+      fieldExprs.push({ category: re })
     }
     fieldExprs.push(
       { description: re },
@@ -243,7 +243,6 @@ function serializeDiscoverRow(b) {
     id: b._id.toString(),
     name: b.name,
     category: b.category,
-    subcategory: b.subcategory,
     logo: b.logo,
     businessMode,
     address: b.address,
@@ -289,10 +288,9 @@ export async function discoverBusinesses(query) {
   const categoryClauses = await buildStrictCategoryClauses({
     categoryId: query.categoryId,
     category: query.category,
-    subcategory: query.subcategory,
   })
 
-  const hasCategoryScope = Boolean(query.categoryId || query.category || query.subcategory)
+  const hasCategoryScope = Boolean(query.categoryId || query.category)
   const textFilter = buildTextFilter(qStr, { excludeCategoryFields: hasCategoryScope })
   const combinedMatch = { ...match }
   if (categoryClauses.length === 1) {

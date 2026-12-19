@@ -23,7 +23,7 @@ export function seoAgent({ profile, state }) {
           ogDescription: desc,
           ogImage: profile?.content?.landing?.bannerImageUrl || profile?.identity?.logo || '',
           robots: 'index,follow',
-          structuredDataType: structuredDataTypeForCategory(category, profile?.identity?.subcategory),
+          structuredDataType: structuredDataTypeForCategory(category),
         },
       },
     ],

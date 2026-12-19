@@ -15,8 +15,7 @@ const DEMO = [
   {
     publicId: 'l-1',
     name: 'Ram Residency',
-    category: 'Stays & Rentals',
-    subcategory: 'Budget hotels',
+    category: 'Property & Real Estate',
     address: 'Badrinath Road, Tapovan, Rishikesh',
     lat: 30.0869,
     lng: 78.2676,
@@ -24,8 +23,7 @@ const DEMO = [
   {
     publicId: 'l-2',
     name: 'Fresh Garden',
-    category: 'Daily Needs',
-    subcategory: 'Organic stores',
+    category: 'Retail & Daily Needs',
     address: '12 Market Lane, Greenfield',
     lat: 12.97,
     lng: 77.59,
@@ -34,7 +32,6 @@ const DEMO = [
     publicId: 'l-3',
     name: 'Pixelspark Bistro',
     category: 'Food & Dining',
-    subcategory: 'Fine dining restaurants',
     address: 'City Center, Floor 2',
     lat: 28.61,
     lng: 77.23,
@@ -81,12 +78,12 @@ async function main() {
   // Demo seed uses a subset of the unified taxonomy (see docs/CATEGORY_TAXONOMY.md).
   // Full catalog is applied via: node src/scripts/migrateUnifiedCategories.js --apply
   const { UNIFIED_CATEGORY_TAXONOMY } = await import('../config/unifiedCategoryTaxonomy.js')
-  const { normalizeSubcategoriesWithSlugs, slugifyParam } = await import('../utils/categorySlug.js')
+  const { slugifyParam } = await import('../utils/categorySlug.js')
   const seedNames = new Set([
     'Clinics & Healthcare',
     'Food & Dining',
-    'Stays & Rentals',
-    'Daily Needs',
+    'Property & Real Estate',
+    'Retail & Daily Needs',
   ])
   for (const tax of UNIFIED_CATEGORY_TAXONOMY.filter((c) => seedNames.has(c.name))) {
     const payload = {
@@ -99,9 +96,12 @@ async function main() {
       isActive: true,
       logoUrl: '',
       coverImageUrl: '',
-      subcategories: normalizeSubcategoriesWithSlugs(tax.subcategories),
     }
-    await Category.findOneAndUpdate({ name: tax.name }, payload, { upsert: true, new: true })
+    const updated = await Category.findOneAndUpdate({ name: tax.name }, payload, {
+      upsert: true,
+      new: true,
+    })
+    await Category.collection.updateOne({ _id: updated._id }, { $unset: { subcategories: '' } })
   }
 
   await Event.findOneAndUpdate(
@@ -165,7 +165,6 @@ async function main() {
         name: d.name,
         categoryId: catDoc?._id || null,
         category: d.category,
-        subcategory: d.subcategory,
         address: d.address,
         location: { type: 'Point', coordinates: [d.lng, d.lat] },
         description: `${d.name} — verified listing on Getvia.`,

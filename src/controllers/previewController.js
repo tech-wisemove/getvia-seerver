@@ -5,6 +5,7 @@ import { HttpError } from '../middleware/errorHandler.js'
 import { signAccessToken, verifyAccessToken } from '../utils/tokens.js'
 import { getApiOrigin, prepareBusinessMediaForResponse } from '../services/legacyImageUrls.service.js'
 import { Website, WebsiteDraft } from '../models/aiBuilderModels.js'
+import { serializeProfileBusiness } from './businessPublicController.js'
 
 function jwtSecret() {
   return process.env.JWT_SECRET || process.env.JWT_ACCESS_SECRET
@@ -31,16 +32,6 @@ export async function createBusinessPreviewToken(req, res, next) {
   }
 }
 
-function serializeReview(r) {
-  return {
-    id: r._id.toString(),
-    rating: r.rating,
-    comment: r.comment,
-    userName: r.userId?.name || 'User',
-    userPhotoURL: r.userId?.photoURL || '',
-    createdAt: r.createdAt,
-  }
-}
 
 export async function getBusinessPreviewByToken(req, res, next) {
   try {
@@ -93,30 +84,8 @@ export async function getBusinessPreviewByToken(req, res, next) {
     res.json({
       ok: true,
       business: {
-        profileId: biz.publicId,
-        id: biz._id.toString(),
-        name: biz.name,
-        category: biz.category,
-        subcategory: biz.subcategory,
-        logo: biz.logo,
-        address: biz.address,
-        isVerified: biz.isVerified,
-        isFeatured: biz.isFeatured,
-        plan: biz.plan,
-        ratingAvg: biz.ratingAvg,
-        reviewCount: biz.reviewCount,
-        location: biz.location,
-        phone: biz.phone,
-        whatsappHref: biz.whatsappHref,
-        description: biz.description,
-        openingHours: biz.openingHours,
-        socialLinks: biz.socialLinks,
-        themeSettings: biz.themeSettings,
-        contactName: biz.contactName,
-        contactEmail: biz.contactEmail,
-        onboardingCompletedAt: biz.onboardingCompletedAt,
-        content: resolvedContent || null,
-        reviews: (reviews || []).map(serializeReview),
+        // Same serializer as the public profile, so the preview matches the published site.
+        ...serializeProfileBusiness(biz, resolvedContent, reviews),
         seo,
         aiWebsite,
       },

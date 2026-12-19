@@ -68,7 +68,6 @@ export async function getBusinessProfile({ businessId, ownerId }) {
     identity: {
       name: str(b.name),
       category: str(b.category),
-      subcategory: str(b.subcategory),
       description: str(b.description),
       logo: str(b.logo),
       logoPublicId: str(b.logoPublicId),
@@ -140,7 +139,6 @@ export async function getBusinessProfile({ businessId, ownerId }) {
         'linkLabel',
       ]),
       gallery: (content.gallery || []).filter(Boolean),
-      feed: compactItems(content.profileFeed, ['title', 'description', 'image', 'imagePublicId', 'link']),
     },
     reviews: {
       ratingAvg: b.ratingAvg || 0,

@@ -202,7 +202,7 @@ export function formatResourceBrief(selection) {
     'Do not make the site look like Bootstrap/Tailwind/Font Awesome.',
     'Prefer native CSS in src/index.css. Do not add extra CDNs.',
     'If the site already has a font or icon system, keep it on small edits.',
-    'Keep existing business CTAs, phone, email, WhatsApp, enquiry, products, services, offers, gallery, and feed bindings.',
+    'Keep existing business CTAs, phone, email, WhatsApp, enquiry, products, services, offers, and gallery bindings.',
   ]
   for (const row of selection.used || []) {
     lines.push(`- ${row.category}: ${row.name}${row.version ? ` @${row.version}` : ''} (${row.purpose})`)

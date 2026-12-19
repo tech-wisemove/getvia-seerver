@@ -1,5 +1,5 @@
 /**
- * Unified category taxonomy migration (Auxxbay PDF + GetVia extras).
+ * Unified category taxonomy migration (parents only).
  *
  * Usage:
  *   node src/scripts/migrateUnifiedCategories.js           # dry-run (default)
@@ -14,59 +14,18 @@ import { OfferAdBanner } from '../models/OfferAdBanner.js'
 import {
   CATEGORIES_TO_ARCHIVE,
   CATEGORY_RENAME_MAP,
+  ORPHAN_BUSINESS_REMAP,
   ORPHAN_CATEGORY_ID_REMAP,
   UNIFIED_CATEGORY_TAXONOMY,
   resolveOrphanRemap,
 } from '../config/unifiedCategoryTaxonomy.js'
-import {
-  normalizeSubcategoriesWithSlugs,
-  slugifyParam,
-} from '../utils/categorySlug.js'
+import { slugifyParam } from '../utils/categorySlug.js'
 
 const APPLY = process.argv.includes('--apply')
 
 function log(section, payload) {
   console.log(`\n=== ${section} ===`)
   console.log(typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2))
-}
-
-function mergeSubcategories(existingSubs, taxonomySubs) {
-  const byTitle = new Map()
-  for (const raw of existingSubs || []) {
-    const title =
-      typeof raw === 'string' ? raw.trim() : String(raw?.title || raw?.name || '').trim()
-    if (!title) continue
-    const key = title.toLowerCase()
-    byTitle.set(key, typeof raw === 'string' ? { title } : { ...raw, title })
-  }
-  for (const t of taxonomySubs || []) {
-    const title = String(t.title || '').trim()
-    if (!title) continue
-    const key = title.toLowerCase()
-    const prev = byTitle.get(key)
-    if (prev) {
-      byTitle.set(key, {
-        ...prev,
-        title,
-        description: prev.description || t.description || '',
-      })
-    } else {
-      byTitle.set(key, { title, description: t.description || '' })
-    }
-  }
-  return normalizeSubcategoriesWithSlugs([...byTitle.values()])
-}
-
-function titleExistsOnCategory(catDoc, title) {
-  const want = String(title || '')
-    .trim()
-    .toLowerCase()
-  if (!want) return false
-  return (catDoc.subcategories || []).some((raw) => {
-    const t =
-      typeof raw === 'string' ? raw.trim() : String(raw?.title || raw?.name || '').trim()
-    return t.toLowerCase() === want
-  })
 }
 
 async function renameCategories(report) {
@@ -79,15 +38,14 @@ async function renameCategories(report) {
       report.renames.push({ from, to, status: 'skipped_conflict', conflictId: String(conflict._id) })
       continue
     }
+    const taxSlug = UNIFIED_CATEGORY_TAXONOMY.find((t) => t.name === to)?.slug
     report.renames.push({ from, to, id: String(doc._id), status: APPLY ? 'applied' : 'dry-run' })
     if (APPLY) {
       doc.name = to
-      doc.slug = slugifyParam(to)
+      doc.slug = taxSlug || slugifyParam(to)
+      if (doc.subcategories !== undefined) doc.set('subcategories', undefined)
       await doc.save()
-      await Business.updateMany(
-        { categoryId: doc._id },
-        { $set: { category: to } },
-      )
+      await Business.updateMany({ categoryId: doc._id }, { $set: { category: to } })
       await Business.updateMany(
         {
           $or: [{ categoryId: null }, { categoryId: { $exists: false } }],
@@ -109,8 +67,6 @@ async function upsertTaxonomy(report) {
     if (!doc) {
       doc = await Category.findOne({ slug: tax.slug })
     }
-    const existingSubs = doc?.subcategories || []
-    const mergedSubs = mergeSubcategories(existingSubs, tax.subcategories)
     const payload = {
       name: tax.name,
       slug: tax.slug,
@@ -120,7 +76,6 @@ async function upsertTaxonomy(report) {
       showInDailyNeeds:
         doc?.showInDailyNeeds !== undefined ? doc.showInDailyNeeds : tax.showInDailyNeeds,
       isActive: true,
-      subcategories: mergedSubs,
       coverImageUrl: doc?.coverImageUrl || '',
       coverImagePublicId: doc?.coverImagePublicId || '',
       logoUrl: doc?.logoUrl || '',
@@ -128,11 +83,11 @@ async function upsertTaxonomy(report) {
     }
 
     if (!doc) {
-      report.upserts.push({ name: tax.name, action: 'create', subCount: mergedSubs.length })
+      report.upserts.push({ name: tax.name, action: 'create' })
       if (APPLY) {
         doc = await Category.create(payload)
+        await Category.collection.updateOne({ _id: doc._id }, { $unset: { subcategories: '' } })
       } else {
-        // Virtual doc so remaps can resolve destinations during dry-run.
         pendingCreatesByName.set(tax.name.toLowerCase(), {
           _id: `pending:${tax.slug}`,
           ...payload,
@@ -143,17 +98,16 @@ async function upsertTaxonomy(report) {
         name: tax.name,
         id: String(doc._id),
         action: 'update',
-        subCount: mergedSubs.length,
-        prevSubCount: existingSubs.length,
       })
       if (APPLY) {
         doc.set(payload)
+        if (doc.subcategories !== undefined) doc.set('subcategories', undefined)
         await doc.save()
+        await Category.collection.updateOne({ _id: doc._id }, { $unset: { subcategories: '' } })
       } else {
         pendingCreatesByName.set(tax.name.toLowerCase(), {
           _id: doc._id,
           ...payload,
-          subcategories: mergedSubs,
         })
       }
     }
@@ -193,13 +147,11 @@ async function loadCategoryIndex() {
     byName.set(String(c.name).toLowerCase(), c)
     byId.set(String(c._id), c)
   }
-  // Also include inactive for lookup during remap of already-renamed docs in dry-run
   const all = await Category.find().lean()
   for (const c of all) {
     if (!byName.has(String(c.name).toLowerCase())) byName.set(String(c.name).toLowerCase(), c)
     byId.set(String(c._id), c)
   }
-  // Overlay taxonomy upserts (renames + creates) for accurate remap targets
   for (const [key, virtual] of pendingCreatesByName.entries()) {
     byName.set(key, virtual)
     byId.set(String(virtual._id), virtual)
@@ -215,7 +167,6 @@ async function loadCategoryIndex() {
           slug: tax.slug,
           tier: tax.tier,
           isActive: true,
-          subcategories: mergeSubcategories(oldDoc.subcategories || [], tax.subcategories),
         }
         byName.set(tax.name.toLowerCase(), overlay)
         byId.set(String(oldDoc._id), overlay)
@@ -244,27 +195,24 @@ async function remapOrphanBusinesses(report, index) {
       Boolean(ORPHAN_CATEGORY_ID_REMAP[id || '']) ||
       (!nameOk && !nameMatch)
 
-    // Also remap when category name is in orphan map even if id points nowhere
     const orphanTarget = resolveOrphanRemap({
       category: b.category,
       subcategory: b.subcategory,
       categoryId: id,
     })
 
-    if (!orphanTarget && nameOk && titleExistsOnCategory(catDoc, b.subcategory)) {
-      // Backfill denormalized name if drifted
-      if (catDoc.name !== b.category) {
+    if (!orphanTarget && nameOk) {
+      if (catDoc.name !== b.category || b.subcategory) {
         report.backfills.push({
           businessId: String(b._id),
           name: b.name,
           from: b.category,
           to: catDoc.name,
-          subcategory: b.subcategory,
         })
         if (APPLY) {
           await Business.updateOne(
             { _id: b._id },
-            { $set: { category: catDoc.name, categoryId: catDoc._id } },
+            { $set: { category: catDoc.name, categoryId: catDoc._id }, $unset: { subcategory: '' } },
           )
         }
       }
@@ -275,10 +223,7 @@ async function remapOrphanBusinesses(report, index) {
 
     let target = orphanTarget
     if (!target && nameMatch) {
-      target = {
-        category: nameMatch.name,
-        subcategory: b.subcategory || nameMatch.subcategories?.[0]?.title || '',
-      }
+      target = { category: nameMatch.name }
     }
 
     if (!target) {
@@ -286,7 +231,6 @@ async function remapOrphanBusinesses(report, index) {
         businessId: String(b._id),
         name: b.name,
         category: b.category,
-        subcategory: b.subcategory,
         categoryId: id,
       })
       continue
@@ -303,19 +247,11 @@ async function remapOrphanBusinesses(report, index) {
       continue
     }
 
-    let subTitle = target.subcategory
-    if (!titleExistsOnCategory(dest, subTitle)) {
-      // Prefer first taxonomy sub if mapped sub missing (should be rare after upsert)
-      const first = dest.subcategories?.[0]
-      subTitle =
-        (typeof first === 'string' ? first : first?.title) || subTitle || ''
-    }
-
     report.remaps.push({
       businessId: String(b._id),
       name: b.name,
-      from: { category: b.category, subcategory: b.subcategory, categoryId: id },
-      to: { category: dest.name, subcategory: subTitle, categoryId: String(dest._id) },
+      from: { category: b.category, categoryId: id },
+      to: { category: dest.name, categoryId: String(dest._id) },
     })
     if (APPLY) {
       if (String(dest._id).startsWith('pending:')) {
@@ -333,8 +269,8 @@ async function remapOrphanBusinesses(report, index) {
           $set: {
             categoryId: dest._id,
             category: dest.name,
-            subcategory: subTitle,
           },
+          $unset: { subcategory: '' },
         },
       )
     }
@@ -346,38 +282,46 @@ async function remapOffers(report, index) {
   for (const o of offers) {
     const id = o.categoryId ? String(o.categoryId) : ''
     const catDoc = id ? index.byId.get(id) : null
-    if (catDoc && catDoc.isActive !== false) continue
+    const catName = catDoc?.name || ORPHAN_CATEGORY_ID_REMAP[id] || ''
+    const mergeRemap = Boolean(catName && ORPHAN_BUSINESS_REMAP[catName])
+    const inactive = !catDoc || catDoc.isActive === false
+    if (!inactive && !mergeRemap) {
+      if (APPLY && o.subSlug) {
+        await OfferAdBanner.updateOne({ _id: o._id }, { $unset: { subSlug: '' } })
+      }
+      continue
+    }
 
-    const orphanKey = ORPHAN_CATEGORY_ID_REMAP[id] || 'Marketing'
-    const target = resolveOrphanRemap({
-      category: orphanKey,
-      subcategory: 'Digital Marketing',
-      categoryId: id,
-    }) || { category: 'Technology & IT', subcategory: 'IT Services' }
+    const orphanKey = catName || ORPHAN_CATEGORY_ID_REMAP[id] || 'Marketing'
+    const target =
+      resolveOrphanRemap({
+        category: orphanKey,
+        subcategory: '',
+        categoryId: id,
+      }) || { category: 'Education & Technology' }
 
     const dest = findCanonicalCategory(index, target.category)
     if (!dest) {
       report.offerRemaps.push({ offerId: String(o._id), status: 'dest_missing', target })
       continue
     }
-    const subSlug = slugifyParam(target.subcategory)
+
     report.offerRemaps.push({
       offerId: String(o._id),
       title: o.title,
-      from: { categoryId: id, subSlug: o.subSlug },
-      to: { categoryId: String(dest._id), subSlug, category: dest.name },
+      from: { categoryId: id, category: catName },
+      to: { categoryId: String(dest._id), category: dest.name },
     })
     if (APPLY) {
       await OfferAdBanner.updateOne(
         { _id: o._id },
-        { $set: { categoryId: dest._id, subSlug } },
+        { $set: { categoryId: dest._id }, $unset: { subSlug: '' } },
       )
     }
   }
 }
 
 async function backfillAllActive(report, index) {
-  // Refresh index after upserts when applying
   const fresh = APPLY ? await loadCategoryIndex() : index
   const businesses = await Business.find({
     categoryId: { $ne: null },
@@ -389,15 +333,21 @@ async function backfillAllActive(report, index) {
     const catDoc = fresh.byId.get(String(b.categoryId))
     if (!catDoc || catDoc.isActive === false) continue
     const updates = {}
+    const unset = {}
     if (b.category !== catDoc.name) updates.category = catDoc.name
-    if (Object.keys(updates).length) {
+    if (b.subcategory) unset.subcategory = ''
+    if (Object.keys(updates).length || Object.keys(unset).length) {
       report.backfills.push({
         businessId: String(b._id),
         name: b.name,
         updates,
+        unset,
       })
       if (APPLY) {
-        await Business.updateOne({ _id: b._id }, { $set: updates })
+        const op = {}
+        if (Object.keys(updates).length) op.$set = updates
+        if (Object.keys(unset).length) op.$unset = unset
+        await Business.updateOne({ _id: b._id }, op)
       }
     }
   }
@@ -421,9 +371,9 @@ async function ensureSlugsOnLeftovers(report) {
     report.slugFills.push({ id: String(doc._id), name: doc.name, slug })
     if (APPLY) {
       doc.slug = slug
-      doc.subcategories = normalizeSubcategoriesWithSlugs(doc.subcategories || [])
       if (doc.isActive === undefined) doc.isActive = true
       await doc.save()
+      await Category.collection.updateOne({ _id: doc._id }, { $unset: { subcategories: '' } })
     }
   }
 }
@@ -441,7 +391,6 @@ async function repairSlugIndex() {
       }
     }
   }
-  // Clear empty-string slugs that break unique indexes
   if (APPLY) {
     await Category.updateMany(
       { $or: [{ slug: '' }, { slug: null }] },
@@ -479,14 +428,20 @@ async function main() {
   await ensureSlugsOnLeftovers(report)
   await renameCategories(report)
   await upsertTaxonomy(report)
-  await archiveUnused(report)
 
   let index = await loadCategoryIndex()
   await remapOrphanBusinesses(report, index)
   index = await loadCategoryIndex()
   await remapOffers(report, index)
   await backfillAllActive(report, index)
+  await archiveUnused(report)
   await ensureSlugsOnLeftovers(report)
+
+  if (APPLY) {
+    await Category.collection.updateMany({}, { $unset: { subcategories: '' } })
+    await Business.collection.updateMany({}, { $unset: { subcategory: '' } })
+    await OfferAdBanner.collection.updateMany({}, { $unset: { subSlug: '' } })
+  }
 
   log('SUMMARY', {
     mode: APPLY ? 'apply' : 'dry-run',
