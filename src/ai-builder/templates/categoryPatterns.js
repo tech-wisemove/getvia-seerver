@@ -1,10 +1,12 @@
-/** Category-level layout principles. Never copy another tenant's website. */
+import { GENERIC_DEFAULT_TEMPLATE_ID } from '../../config/retiredTemplates.js'
+
+/** Category-level layout principles. Never copy another tenant's website. Templates are active category designs. */
 
 const PATTERNS = [
   {
     id: 'salon',
     match: /salon|beauty|spa|bridal|makeup|hair|nail|grooming|tattoo|personal care/i,
-    preferredTemplates: ['template-six', 'template-four', 'template-one', 'template-twenty'],
+    preferredTemplates: ['template-beauty-editorial', 'template-beauty-minimal', 'template-beauty-brochure'],
     emphasize: ['gallery', 'core-services', 'testimonials'],
     ctas: ['whatsapp', 'call'],
     structuredDataType: 'BeautySalon',
@@ -12,7 +14,7 @@ const PATTERNS = [
   {
     id: 'lodging',
     match: /resort|homestay|home stay|villa|cottage|guest ?house|lodge|plantation stay|farm stay/i,
-    preferredTemplates: ['template-twenty-one', 'template-thirteen', 'template-fifteen'],
+    preferredTemplates: ['template-property-brochure', 'template-property-editorial', 'template-auto-brochure'],
     emphasize: ['catalogue', 'gallery', 'map'],
     ctas: ['whatsapp', 'call'],
     structuredDataType: 'LodgingBusiness',
@@ -20,7 +22,7 @@ const PATTERNS = [
   {
     id: 'restaurant',
     match: /restaurant|cafe|café|bakery|food|hotel|dining|cloud kitchen|quick bites|tiffin|dessert/i,
-    preferredTemplates: ['template-seven', 'template-fourteen', 'template-two'],
+    preferredTemplates: ['template-food-editorial', 'template-food-minimal', 'template-food-brochure'],
     emphasize: ['catalogue', 'offers', 'hours', 'map'],
     ctas: ['call', 'whatsapp', 'directions'],
     structuredDataType: 'Restaurant',
@@ -28,7 +30,7 @@ const PATTERNS = [
   {
     id: 'clinic',
     match: /clinic|hospital|doctor|dental|medical|health|physiotherapy|ayurvedic|diagnostic/i,
-    preferredTemplates: ['template-nine', 'template-ten', 'template-three'],
+    preferredTemplates: ['template-clinic-corporate', 'template-clinic-minimal', 'template-clinic-editorial'],
     emphasize: ['core-services', 'contact', 'hours'],
     ctas: ['call', 'enquiry'],
     structuredDataType: 'MedicalBusiness',
@@ -36,7 +38,7 @@ const PATTERNS = [
   {
     id: 'realestate',
     match: /real estate|property|homes|housing|stays|rentals|homestay|resort/i,
-    preferredTemplates: ['template-thirteen', 'template-five', 'template-one', 'template-nineteen'],
+    preferredTemplates: ['template-property-corporate', 'template-property-editorial', 'template-property-minimal'],
     emphasize: ['gallery', 'catalogue', 'map'],
     ctas: ['call', 'whatsapp', 'enquiry'],
     structuredDataType: 'RealEstateAgent',
@@ -44,7 +46,7 @@ const PATTERNS = [
   {
     id: 'retail',
     match: /boutique|store|shop|fashion|apparel|retail|daily needs|grocery|jewellery/i,
-    preferredTemplates: ['template-two', 'template-four', 'template-one'],
+    preferredTemplates: ['template-retail-editorial', 'template-retail-corporate', 'template-retail-minimal'],
     emphasize: ['catalogue', 'offers', 'gallery'],
     ctas: ['whatsapp', 'directions'],
     structuredDataType: 'Store',
@@ -52,7 +54,7 @@ const PATTERNS = [
   {
     id: 'fitness',
     match: /fitness|gym|yoga|zumba|crossfit|sports coaching|martial arts/i,
-    preferredTemplates: ['template-eleven', 'template-twelve', 'template-one', 'template-sixteen'],
+    preferredTemplates: ['template-fitness-creative', 'template-fitness-corporate', 'template-fitness-minimal'],
     emphasize: ['core-services', 'gallery', 'testimonials'],
     ctas: ['whatsapp', 'call'],
     structuredDataType: 'ExerciseGym',
@@ -60,7 +62,7 @@ const PATTERNS = [
   {
     id: 'education',
     match: /education|tuition|coaching|learning|preschool|daycare|tutor/i,
-    preferredTemplates: ['template-ten', 'template-three', 'template-one', 'template-seventeen'],
+    preferredTemplates: ['template-education-corporate', 'template-education-minimal', 'template-education-editorial'],
     emphasize: ['core-services', 'contact', 'testimonials'],
     ctas: ['call', 'enquiry', 'whatsapp'],
     structuredDataType: 'EducationalOrganization',
@@ -68,7 +70,7 @@ const PATTERNS = [
   {
     id: 'auto',
     match: /automobile|car wash|bike service|driving school|taxi|tyre|petrol/i,
-    preferredTemplates: ['template-eleven', 'template-twelve', 'template-one'],
+    preferredTemplates: ['template-auto-corporate', 'template-auto-minimal', 'template-auto-editorial'],
     emphasize: ['core-services', 'contact', 'map'],
     ctas: ['call', 'whatsapp', 'directions'],
     structuredDataType: 'AutomotiveBusiness',
@@ -76,7 +78,7 @@ const PATTERNS = [
   {
     id: 'travel',
     match: /travel|tour|holiday|destination|tourism/i,
-    preferredTemplates: ['template-thirteen', 'template-fifteen', 'template-five'],
+    preferredTemplates: ['template-auto-brochure', 'template-auto-editorial', 'template-auto-minimal'],
     emphasize: ['gallery', 'core-services', 'catalogue'],
     ctas: ['whatsapp', 'enquiry'],
     structuredDataType: 'TravelAgency',
@@ -84,7 +86,7 @@ const PATTERNS = [
   {
     id: 'services',
     match: /.*/,
-    preferredTemplates: ['template-eleven', 'template-twelve', 'template-one'],
+    preferredTemplates: ['template-home-corporate', 'template-home-minimal', 'template-retail-editorial'],
     emphasize: ['core-services', 'contact', 'testimonials'],
     ctas: ['whatsapp', 'call', 'enquiry'],
     structuredDataType: 'LocalBusiness',
@@ -107,5 +109,5 @@ export function pickTemplateForCategory(category, subcategory, allowedTemplateId
   for (const id of pattern.preferredTemplates) {
     if (allowed.includes(id)) return id
   }
-  return allowed[0] || currentTemplateId || 'template-one'
+  return allowed[0] || GENERIC_DEFAULT_TEMPLATE_ID
 }

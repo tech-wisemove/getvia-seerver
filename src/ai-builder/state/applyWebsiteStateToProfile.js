@@ -1,3 +1,5 @@
+import { resolveActiveTemplateId } from '../../config/retiredTemplates.js'
+
 /**
  * Convert Website State overlays into Business / BusinessContent patches.
  * Canonical write-back on publish. Does not invent new inventory items.
@@ -15,9 +17,15 @@ function clampWords(text, max) {
   return parts.slice(0, max).join(' ')
 }
 
-export function websiteStateToBusinessPatch(state) {
+/**
+ * @param {object} state Website State
+ * @param {string} [categoryLabel] business category — picks the replacement when the state names a retired template
+ */
+export function websiteStateToBusinessPatch(state, categoryLabel) {
   if (!state || typeof state !== 'object') return {}
   if (state.engine === 'ai' || !state.templateId) return {}
+  // Never write a retired template back onto a business (old drafts may still name one).
+  state = { ...state, templateId: resolveActiveTemplateId(state.templateId, categoryLabel) }
   const patch = {}
   if (state.content?.description != null) patch.description = clampWords(state.content.description, 50)
   if (state.templateId || state.theme?.colors) {

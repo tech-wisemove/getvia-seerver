@@ -1,6 +1,7 @@
 import { Business } from '../models/Business.js'
 import { User } from '../models/User.js'
 import { buildStrictCategoryClauses } from './categoryBusinessFilter.service.js'
+import { resolveActiveTemplateId } from '../config/retiredTemplates.js'
 
 /** Circular search: local first, then widen (nearest → farthest). */
 const RADIUS_STEPS_M = [2_000, 5_000, 10_000, 25_000, 50_000, 100_000, 200_000]
@@ -258,10 +259,11 @@ function serializeDiscoverRow(b) {
     mapLocation: b.mapLocation || null,
     phone: b.phone,
     whatsappHref: b.whatsappHref,
-    template:
-      b.themeSettings && typeof b.themeSettings === 'object' && b.themeSettings.template
-        ? String(b.themeSettings.template).trim()
-        : 'template-one',
+    // Always an active template (retired / empty ids map to their category replacement).
+    template: resolveActiveTemplateId(
+      b.themeSettings && typeof b.themeSettings === 'object' ? String(b.themeSettings.template || '').trim() : '',
+      b.category,
+    ),
     distanceMeters: Number.isFinite(m) ? Math.round(m) : null,
     distanceKm: km !== null ? Math.round(km * 10) / 10 : null,
   }

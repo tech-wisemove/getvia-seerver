@@ -4,9 +4,11 @@ import { BusinessContent } from '../models/BusinessContent.js'
 import { BusinessPlanUsage } from '../models/BusinessPlanUsage.js'
 import { Plan } from '../models/Plan.js'
 import {
+  ACTIVE_TEMPLATE_IDS,
   ALL_TEMPLATE_IDS,
   DEFAULT_FREE_ENTITLEMENTS,
 } from '../constants/planEntitlements.js'
+import { isRetiredTemplateId } from '../config/retiredTemplates.js'
 
 export function parsePlanLimit(raw) {
   if (raw === null || raw === undefined || raw === '' || raw === 'unlimited') return null
@@ -143,11 +145,12 @@ export async function resolveBusinessEntitlements(businessId) {
 }
 
 /**
- * Every template is available on every plan (templateCount is a retired entitlement and ignored).
- * Kept as a function so callers (plan usage summary, AI builder) don't change.
+ * Every active template is available on every plan (templateCount is a retired entitlement and ignored).
+ * The 21 retired templates are never included. Kept as a function so callers (plan usage summary,
+ * AI builder) don't change.
  */
 export function allowedTemplateIds() {
-  return [...ALL_TEMPLATE_IDS]
+  return [...ACTIVE_TEMPLATE_IDS]
 }
 
 function monthKey(d = new Date()) {
@@ -250,11 +253,19 @@ export async function assertGalleryWithinPlan(businessId, nextGalleryUrls) {
   }
 }
 
-/** Rejects unknown template ids. Plans no longer limit which templates a business may use. */
-export function assertTemplateAllowed(templateId) {
+/**
+ * Rejects unknown and retired template ids. Plans no longer limit which templates a business may use.
+ * A retired id is let through only when it is already the business's current template, so a business
+ * that hasn't been migrated yet can still save its other settings.
+ */
+export function assertTemplateAllowed(templateId, currentTemplateId) {
   if (!templateId) return
-  if (!ALL_TEMPLATE_IDS.includes(String(templateId))) {
+  const id = String(templateId)
+  if (!ALL_TEMPLATE_IDS.includes(id)) {
     throw new HttpError(400, 'Unknown template')
+  }
+  if (isRetiredTemplateId(id) && id !== String(currentTemplateId || '')) {
+    throw new HttpError(400, 'This template is no longer available. Please choose another template.')
   }
 }
 

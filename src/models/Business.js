@@ -27,9 +27,15 @@ const themeSettingsSchema = new mongoose.Schema(
   {
     primaryColor: { type: String, default: '#177043' },
     secondaryColor: { type: String, default: '#1E73BE' },
-    template: { type: String, default: 'template-one' },
+    /** Active template id (config/retiredTemplates.js). The 21 original templates are retired. */
+    template: { type: String, default: 'template-retail-editorial' },
     /** Per-template color overrides: { "template-one": { primary, secondary, tertiary } } */
     themeColorPresets: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+    /**
+     * Audit trail set by scripts/migrateRetiredTemplates.js when a retired template was replaced:
+     * { from: 'template-seven', to: 'template-food-editorial', at: Date, needsReview: Boolean }.
+     */
+    templateMigration: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { _id: false },
 )
@@ -52,6 +58,9 @@ const businessSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     logo: { type: String, default: '' },
     logoPublicId: { type: String, default: '' },
+    /** Optional horizontal logo (icon + name); replaces the round logo and name in template headers. */
+    wideLogo: { type: String, default: '' },
+    wideLogoPublicId: { type: String, default: '' },
     /**
      * Presence mode for validation + public UX.
      * physical/hybrid require address; online makes address + hours optional.

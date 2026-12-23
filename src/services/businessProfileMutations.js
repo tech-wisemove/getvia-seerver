@@ -11,6 +11,8 @@ import {
   publicIdsToDelete,
 } from '../../services/cloudinaryCleanup.service.js'
 import { normalizeServiceLinkedOffers } from './offerPricing.js'
+import { assertTemplateAllowed } from './planEntitlements.service.js'
+import { defaultTemplateForCategory, isActiveTemplateId } from '../config/retiredTemplates.js'
 
 export function normalizePointLocation(raw) {
   if (!raw || typeof raw !== 'object') return undefined
@@ -188,6 +190,8 @@ const BUSINESS_UPDATE_KEYS = [
   'name',
   'logo',
   'logoPublicId',
+  'wideLogo',
+  'wideLogoPublicId',
   'businessMode',
   'category',
   'categoryId',
@@ -219,6 +223,7 @@ export async function applyBusinessUpdate(business, body) {
   }
 
   const prevLogoId = business.logoPublicId
+  const prevWideLogoId = business.wideLogoPublicId
   for (const k of BUSINESS_UPDATE_KEYS) {
     if (body[k] === undefined) continue
     if (k === 'businessMode') {
@@ -253,6 +258,8 @@ export async function applyBusinessUpdate(business, body) {
               ? business.themeSettings.toObject()
               : { ...business.themeSettings }
             : {}
+        // Owner and super admin edits alike: unknown and retired templates can't be assigned.
+        if (patch.template !== undefined) assertTemplateAllowed(patch.template, cur.template)
         business.set('themeSettings', { ...cur, ...patch })
         business.markModified('themeSettings')
       }
@@ -276,9 +283,12 @@ export async function applyBusinessUpdate(business, body) {
   }
   sanitizeBusinessGeoFields(business)
   await business.save()
-  if (body.logoPublicId !== undefined) {
+  if (body.logoPublicId !== undefined || body.wideLogoPublicId !== undefined) {
     await destroyCloudinaryPublicIds(
-      publicIdsToDelete(collectBusinessPublicIds({ logoPublicId: prevLogoId }), collectBusinessPublicIds(business)),
+      publicIdsToDelete(
+        collectBusinessPublicIds({ logoPublicId: prevLogoId, wideLogoPublicId: prevWideLogoId }),
+        collectBusinessPublicIds(business),
+      ),
     )
   }
   return business
@@ -297,6 +307,13 @@ export async function createBusinessForOwner(ownerId, body = {}) {
 
   const modeRaw = String(body.businessMode || '').trim().toLowerCase()
   const businessMode = ['physical', 'online', 'hybrid'].includes(modeRaw) ? modeRaw : 'physical'
+
+  // New businesses always start on an active template (the category's design when the category is known).
+  const themeIn = body.themeSettings && typeof body.themeSettings === 'object' ? body.themeSettings : {}
+  const themeSettings = {
+    ...themeIn,
+    template: isActiveTemplateId(themeIn.template) ? themeIn.template : defaultTemplateForCategory(body.category),
+  }
 
   const business = await Business.create({
     ownerId,
@@ -322,7 +339,7 @@ export async function createBusinessForOwner(ownerId, body = {}) {
     contactName: body.contactName || '',
     contactEmail: body.contactEmail || '',
     whatsappHref: body.whatsappHref || '',
-    themeSettings: body.themeSettings || {},
+    themeSettings,
     approvalStatus: 'PENDING',
   })
 

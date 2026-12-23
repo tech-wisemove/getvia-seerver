@@ -55,8 +55,7 @@ export function collectHomeConnectPublicIds(doc) {
 }
 
 export function collectBusinessPublicIds(business) {
-  if (!business?.logoPublicId) return []
-  return [business.logoPublicId]
+  return [business?.logoPublicId, business?.wideLogoPublicId].filter(Boolean)
 }
 
 /** Extract Cloudinary public_id from a delivery URL (gallery stores URLs only). */

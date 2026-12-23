@@ -18,6 +18,7 @@ import {
 } from '../services/categoryBusinessFilter.service.js'
 import { structuredDataTypeForCategory } from '../ai-builder/templates/categoryPatterns.js'
 import { PUBLIC_PROFILE_PATH, getPublicSiteOrigin } from '../ai-builder/constants.js'
+import { resolveActiveTemplateId } from '../config/retiredTemplates.js'
 import { Website } from '../models/aiBuilderModels.js'
 import { slugifyParam } from '../utils/categorySlug.js'
 
@@ -273,7 +274,8 @@ export async function verifiedPartners(req, res, next) {
         const tpl = b?.themeSettings && typeof b.themeSettings === 'object' ? b.themeSettings.template : null
         return {
           ...row,
-          template: tpl && String(tpl).trim() ? String(tpl).trim() : 'template-one',
+          // Always an active template (retired / empty ids map to their category replacement).
+          template: resolveActiveTemplateId(tpl && String(tpl).trim(), b?.category),
         }
       }),
     })
@@ -562,6 +564,7 @@ function profileSeo(b, content) {
 export function serializeProfileBusiness(b, content, reviews) {
   return {
     ...serializeListItem(b),
+    wideLogo: b.wideLogo || '',
     description: b.description,
     openingHours: b.openingHours,
     socialLinks: b.socialLinks,

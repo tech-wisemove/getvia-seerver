@@ -9,6 +9,7 @@ import { optionalAuthenticate } from '../middleware/auth.js'
 import * as site from '../controllers/siteContentController.js'
 import * as enquiries from '../controllers/businessEnquiryController.js'
 import * as siteHost from '../controllers/websiteHostController.js'
+import { listActiveTemplates } from '../controllers/templateCatalogController.js'
 
 const r = Router()
 
@@ -16,6 +17,7 @@ r.get('/plans', sub.listActivePlansPublic)
 r.get('/preview/:token', preview.getBusinessPreviewByToken)
 r.get('/site/by-host', siteHost.getSiteByHost)
 r.get('/categories', pub.listPublicCategories)
+r.get('/templates', listActiveTemplates)
 r.get('/business/search', pub.searchBusinesses)
 r.get('/business/discover', pub.discoverBusinesses)
 r.get('/business/nearby', pub.nearbyBusinesses)

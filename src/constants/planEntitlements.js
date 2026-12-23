@@ -1,8 +1,12 @@
 import { CATEGORY_TEMPLATE_IDS } from '../config/categoryTemplateCatalog.js'
+import { ACTIVE_TEMPLATE_IDS } from '../config/retiredTemplates.js'
+
+/** Templates a business can be given (the 50 category templates), on every plan. */
+export { ACTIVE_TEMPLATE_IDS }
 
 /**
- * Every known template id (the original 21, then the 50 category templates).
- * All of them are available on every plan.
+ * Every known template id (the original 21, then the 50 category templates). The original 21 are
+ * retired (config/retiredTemplates.js): still known so old data renders, but never assignable.
  */
 export const ALL_TEMPLATE_IDS = [
   'template-one',

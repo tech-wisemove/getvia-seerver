@@ -1,4 +1,5 @@
-import { ALL_TEMPLATE_IDS } from '../../constants/planEntitlements.js'
+import { ACTIVE_TEMPLATE_IDS } from '../../constants/planEntitlements.js'
+import { GENERIC_DEFAULT_TEMPLATE_ID } from '../../config/retiredTemplates.js'
 import { GETVIA_SECTION_IDS } from '../constants.js'
 import { SEMANTIC_KEYS } from '../../config/gvSemanticMeta.js'
 import { CATEGORY_TEMPLATE_CATALOG } from '../../config/categoryTemplateCatalog.js'
@@ -48,7 +49,8 @@ const LABELS = {
 }
 
 export function getTemplateCapability(templateId) {
-  const id = ALL_TEMPLATE_IDS.includes(templateId) ? templateId : 'template-one'
+  // Only active templates are offered; anything else (incl. the 21 retired ones) reads as the default.
+  const id = ACTIVE_TEMPLATE_IDS.includes(templateId) ? templateId : GENERIC_DEFAULT_TEMPLATE_ID
   return {
     templateId: id,
     label: LABELS[id] || id,
@@ -65,8 +67,8 @@ export function getTemplateCapability(templateId) {
 export function getAllTemplateCapabilities(allowedTemplateIds) {
   const ids =
     Array.isArray(allowedTemplateIds) && allowedTemplateIds.length
-      ? allowedTemplateIds.filter((id) => ALL_TEMPLATE_IDS.includes(id))
-      : [...ALL_TEMPLATE_IDS]
+      ? allowedTemplateIds.filter((id) => ACTIVE_TEMPLATE_IDS.includes(id))
+      : [...ACTIVE_TEMPLATE_IDS]
   return ids.map(getTemplateCapability)
 }
 
@@ -75,5 +77,5 @@ export function isSupportedSection(sectionType) {
 }
 
 export function isSupportedTemplate(templateId) {
-  return ALL_TEMPLATE_IDS.includes(templateId)
+  return ACTIVE_TEMPLATE_IDS.includes(templateId)
 }

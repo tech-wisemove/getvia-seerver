@@ -19,7 +19,6 @@ import {
 import {
   assertGalleryWithinPlan,
   assertAndConsumeOfferPosts,
-  assertTemplateAllowed,
 } from '../services/planEntitlements.service.js'
 import { getApiOrigin } from '../services/legacyImageUrls.service.js'
 
@@ -80,8 +79,7 @@ export async function updateBusiness(req, res, next) {
     if (business.ownerId.toString() !== req.user._id.toString()) {
       throw new HttpError(403, 'Not your business')
     }
-    // Every template is open on every plan; only unknown ids are rejected.
-    assertTemplateAllowed(req.body?.themeSettings?.template)
+    // Template id checks (unknown / retired) run inside applyBusinessUpdate for owner and admin edits.
     await applyBusinessUpdate(business, req.body)
     res.json({ ok: true, business })
   } catch (e) {

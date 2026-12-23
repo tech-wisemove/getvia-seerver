@@ -5,7 +5,7 @@ import { websiteStateToBusinessPatch, websiteStateToContentPatch } from '../stat
  */
 export function mergeDraftIntoBundle(business, content, websiteState) {
   if (!websiteState) return { business, content }
-  const bPatch = websiteStateToBusinessPatch(websiteState)
+  const bPatch = websiteStateToBusinessPatch(websiteState, business?.category)
   const cPatch = websiteStateToContentPatch(websiteState)
   const nextBusiness = {
     ...business,
