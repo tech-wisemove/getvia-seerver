@@ -20,7 +20,7 @@ const tags = (v) => arr(v).map(s).filter(Boolean)
 const join = (...parts) => parts.map(s).filter(Boolean).join(' · ')
 const anyText = (o) => o && typeof o === 'object' && Object.values(o).some((v) => (Array.isArray(v) ? v.length : s(v)))
 
-/** Shared extras storage id for a category (all 5 designs read and write this record). */
+/** Shared extras storage id for a category (all designs read and write this record). */
 export function categoryExtrasStorageId(categoryKey) {
   return `template-${categoryKey}-${TEMPLATE_STYLE_ORDER[0]}`
 }

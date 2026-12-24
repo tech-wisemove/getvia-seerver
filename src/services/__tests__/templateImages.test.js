@@ -35,8 +35,8 @@ import {
 
 const URL = 'https://res.cloudinary.com/demo/image/upload/v1712345678/gallery/abc123.jpg'
 
-test('all 71 templates (21 + 50 category templates) have a spec for every standard image field', () => {
-  assert.equal(TEMPLATE_IMAGE_TEMPLATE_IDS.length, 71)
+test('all 141 templates (21 + 120 category templates) have a spec for every standard image field', () => {
+  assert.equal(TEMPLATE_IMAGE_TEMPLATE_IDS.length, 141)
   for (const id of TEMPLATE_IMAGE_TEMPLATE_IDS) {
     for (const field of TEMPLATE_IMAGE_FIELDS) {
       const spec = getImageSpec(id, field)

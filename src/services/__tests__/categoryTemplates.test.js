@@ -15,9 +15,9 @@ import { TEMPLATE_THEMES } from '../../config/templateThemes.js'
 import { SEMANTIC_KEYS } from '../../config/gvSemanticMeta.js'
 import { UNIFIED_CATEGORY_TAXONOMY } from '../../config/unifiedCategoryTaxonomy.js'
 
-test('5 category templates for each of the 10 categories, one per design direction', () => {
+test('12 category templates for each of the 10 categories, one per design direction', () => {
   assert.equal(CATEGORY_DEFS.length, 10)
-  assert.equal(CATEGORY_TEMPLATES.length, 50)
+  assert.equal(CATEGORY_TEMPLATES.length, 120)
   for (const c of CATEGORY_DEFS) {
     const styles = CATEGORY_TEMPLATES.filter((t) => t.category === c.key).map((t) => t.style)
     assert.deepEqual(styles, TEMPLATE_STYLE_ORDER, c.key)
@@ -28,7 +28,7 @@ test('category names match the real taxonomy (no invented categories)', () => {
   const names = new Set(UNIFIED_CATEGORY_TAXONOMY.map((c) => c.name))
   for (const c of CATEGORY_DEFS) {
     assert.ok(names.has(c.name), `${c.name} is a taxonomy category`)
-    assert.equal(templatesForCategory(c.name).length, 5, `${c.name} resolves its 5 templates`)
+    assert.equal(templatesForCategory(c.name).length, 12, `${c.name} resolves its 12 templates`)
   }
 })
 
@@ -51,7 +51,7 @@ test('category templates are registered for plans, themes and palettes', () => {
   assert.equal(ALL_TEMPLATE_IDS[20], 'template-twenty-one')
 })
 
-test('the 5 templates of a category share one extras record', () => {
+test('the 12 templates of a category share one extras record', () => {
   for (const c of CATEGORY_DEFS) {
     const ids = CATEGORY_TEMPLATES.filter((t) => t.category === c.key).map((t) => t.id)
     const storage = new Set(ids.map((id) => CATEGORY_TEMPLATE_EXTRAS[id].storageId))

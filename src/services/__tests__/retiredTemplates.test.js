@@ -35,10 +35,10 @@ const LABELS = [
   'IT services', 'Grocery store', 'Insurance', 'Wedding planner', 'Car wash', 'Tours & travel', 'Something else',
 ]
 
-test('exactly the 21 original templates are retired; the 50 category templates stay active', () => {
+test('exactly the 21 original templates are retired; the 120 category templates stay active', () => {
   assert.deepEqual(server.RETIRED_TEMPLATE_IDS, LEGACY)
   assert.deepEqual(server.ACTIVE_TEMPLATE_IDS, CATEGORY_TEMPLATE_IDS)
-  assert.equal(server.ACTIVE_TEMPLATE_IDS.length, 50)
+  assert.equal(server.ACTIVE_TEMPLATE_IDS.length, 120)
   for (const id of LEGACY) assert.ok(ALL_TEMPLATE_IDS.includes(id), `${id} still known (old data renders)`)
 })
 
@@ -86,20 +86,22 @@ test('retired templates are not offered or assignable', () => {
 })
 
 test('pickers list only active templates and never come up empty', () => {
-  assert.equal(ONBOARDING_TEMPLATES.length, 50)
+  assert.equal(ONBOARDING_TEMPLATES.length, 120)
   for (const id of LEGACY) assert.equal(isOnboardingTemplateId(id), false, id)
-  const known = onboardingTemplateGroups('Restaurant', 'template-seven')
-  assert.deepEqual(known.flatMap((g) => g.items.map((t) => t.id)), CATEGORY_TEMPLATE_IDS.filter((id) => id.startsWith('template-food-')))
-  const unknown = onboardingTemplateGroups('Something else', '')
-  assert.equal(unknown.flatMap((g) => g.items).length, 50)
-  const other = onboardingTemplateGroups('Restaurant', 'template-auto-minimal')
-  assert.ok(other.flatMap((g) => g.items.map((t) => t.id)).includes('template-auto-minimal'), 'current template stays visible')
+  // All 120 are offered to every business; its own category leads and one design is recommended.
+  const known = onboardingTemplateGroups('Restaurant')
+  assert.equal(new Set(known.flatMap((g) => g.items.map((t) => t.id))).size, 120)
+  assert.deepEqual(known.flatMap((g) => g.items).filter((t) => t.recommended).map((t) => t.id), ['template-food-editorial'])
+  assert.deepEqual(known[0].items.map((t) => t.id), CATEGORY_TEMPLATE_IDS.filter((id) => id.startsWith('template-food-')))
+  const unknown = onboardingTemplateGroups('Something else')
+  assert.equal(unknown.flatMap((g) => g.items).length, 120)
+  assert.ok(!unknown.flatMap((g) => g.items).some((t) => t.recommended))
 })
 
 test('AI builder only proposes active templates and never writes a retired one back', () => {
   assert.equal(isSupportedTemplate('template-one'), false)
   assert.equal(isSupportedTemplate('template-food-editorial'), true)
-  assert.equal(getAllTemplateCapabilities().length, 50)
+  assert.equal(getAllTemplateCapabilities().length, 120)
   const id = pickTemplateForCategory('Restaurant', '', allowedTemplateIds(), 'template-seven')
   assert.equal(id, 'template-food-editorial')
   const patch = websiteStateToBusinessPatch({ engine: 'template', templateId: 'template-seven', theme: { colors: { brandPrimary: '#112233' } } }, 'Restaurant')

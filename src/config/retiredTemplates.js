@@ -8,7 +8,7 @@
  */
 import { CATEGORY_TEMPLATE_IDS } from './categoryTemplateCatalog.js'
 
-export const TEMPLATE_STYLE_ORDER = ['editorial', 'minimal', 'creative', 'corporate', 'brochure']
+export const TEMPLATE_STYLE_ORDER = ['editorial', 'minimal', 'creative', 'corporate', 'brochure', 'organic', 'boutique', 'colorblock', 'arcade', 'spotlight', 'skyline', 'lookbook']
 
 /** Mirror of frontend CATEGORY_DEFS (key, name, slug, match). */
 export const CATEGORY_DEFS = [
