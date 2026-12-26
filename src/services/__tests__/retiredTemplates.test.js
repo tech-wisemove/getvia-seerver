@@ -6,7 +6,9 @@ import { CATEGORY_TEMPLATE_EXTRAS } from '../../../../frontend/src/lib/categoryT
 import {
   ONBOARDING_TEMPLATES,
   isOnboardingTemplateId,
+  isTemplateInCategory,
   onboardingTemplateGroups,
+  templateForCategory,
 } from '../../../../frontend/src/lib/onboardingTemplates.js'
 import * as server from '../../config/retiredTemplates.js'
 import { CATEGORY_TEMPLATE_IDS } from '../../config/categoryTemplateCatalog.js'
@@ -88,14 +90,38 @@ test('retired templates are not offered or assignable', () => {
 test('pickers list only active templates and never come up empty', () => {
   assert.equal(ONBOARDING_TEMPLATES.length, 120)
   for (const id of LEGACY) assert.equal(isOnboardingTemplateId(id), false, id)
-  // All 120 are offered to every business; its own category leads and one design is recommended.
-  const known = onboardingTemplateGroups('Restaurant')
-  assert.equal(new Set(known.flatMap((g) => g.items.map((t) => t.id))).size, 120)
-  assert.deepEqual(known.flatMap((g) => g.items).filter((t) => t.recommended).map((t) => t.id), ['template-food-editorial'])
-  assert.deepEqual(known[0].items.map((t) => t.id), CATEGORY_TEMPLATE_IDS.filter((id) => id.startsWith('template-food-')))
-  const unknown = onboardingTemplateGroups('Something else')
-  assert.equal(unknown.flatMap((g) => g.items).length, 120)
-  assert.ok(!unknown.flatMap((g) => g.items).some((t) => t.recommended))
+  const idsFor = (label) => onboardingTemplateGroups(label).flatMap((g) => g.items.map((t) => t.id))
+  const inCategory = (key) => CATEGORY_TEMPLATE_IDS.filter((id) => id.startsWith(`template-${key}-`))
+  // Each category lists exactly its own 12 designs, none labelled as recommended.
+  for (const c of FRONT_DEFS) {
+    for (const label of [c.name, c.slug]) {
+      const ids = idsFor(label)
+      assert.equal(new Set(ids).size, 12, label)
+      assert.deepEqual(ids, inCategory(c.key), label)
+      assert.ok(onboardingTemplateGroups(label).flatMap((g) => g.items).every((t) => !('recommended' in t)), label)
+    }
+  }
+  assert.deepEqual(idsFor('Personal Care and Beauty'), inCategory('beauty'))
+  // Categories outside the 10 (or none yet) get the Retail designs.
+  for (const label of ['Something else', '', undefined]) assert.deepEqual(idsFor(label), inCategory('retail'))
+})
+
+test('the selected template follows the category during onboarding', () => {
+  assert.equal(templateForCategory('template-beauty-minimal', 'Personal Care & Beauty'), 'template-beauty-minimal')
+  assert.equal(templateForCategory('template-beauty-minimal', 'Food & Dining'), 'template-food-minimal')
+  assert.equal(templateForCategory('template-seven', 'Restaurant'), 'template-food-editorial')
+  assert.equal(templateForCategory('template-beauty-minimal', 'Something else'), 'template-retail-minimal')
+  assert.equal(templateForCategory('template-nine', ''), 'template-retail-corporate')
+  assert.equal(templateForCategory('', 'Gym'), 'template-fitness-editorial')
+  // Every design has a counterpart in every category.
+  for (const id of CATEGORY_TEMPLATE_IDS) {
+    for (const c of FRONT_DEFS) {
+      const to = templateForCategory(id, c.name)
+      assert.ok(isTemplateInCategory(to, c.name), `${id} / ${c.name} → ${to}`)
+      assert.equal(to.split('-').pop(), id.split('-').pop())
+    }
+  }
+  assert.equal(isTemplateInCategory('template-beauty-minimal', 'Food & Dining'), false)
 })
 
 test('AI builder only proposes active templates and never writes a retired one back', () => {

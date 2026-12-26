@@ -67,6 +67,7 @@ export function normalizeBusinessMediaBundle(bundle, apiOrigin) {
   const content = bundle.content ? { ...bundle.content } : null
 
   if (business?.logo) business.logo = resolveImageUrl(business.logo, apiOrigin)
+  if (business?.wideLogo) business.wideLogo = resolveImageUrl(business.wideLogo, apiOrigin)
   if (content) {
     if (Array.isArray(content.gallery)) {
       content.gallery = content.gallery.map((u) => resolveImageUrl(u, apiOrigin)).filter(Boolean)

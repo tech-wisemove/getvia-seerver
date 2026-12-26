@@ -7,6 +7,7 @@ import {
   imageCropKey,
   assessCropResolution,
   formatAspect,
+  getGalleryEditorSlots,
   getTemplateImageSlots,
   gallerySlotCount,
   gallerySlotIndex,
@@ -14,6 +15,7 @@ import {
   resolveImageSlots,
   galleryFromImageSlots as frontGalleryFromImageSlots,
 } from '../../../../frontend/src/lib/templateImageSpecs.js'
+import { CATEGORY_TEMPLATES } from '../../../../frontend/src/config/categoryTemplates.js'
 import {
   buildImageUrl,
   publicIdFromUrl,
@@ -179,6 +181,29 @@ test('gallery positions follow each layout', () => {
   assert.equal(getImageSpec('template-one', 'gallery-5').aspect, getImageSpec('template-one', 'gallery').aspect)
   assert.equal(gallerySlotIndex('gallery-12'), 12)
   assert.equal(gallerySlotIndex('hero'), 0)
+})
+
+test('image editors offer a card for every saved photo the page draws', () => {
+  const fill = (...ps) => Object.fromEntries(ps.map((p) => [`gallery-${p}`, 'https://x/y.jpg']))
+  const upTo = (n) => fill(...Array.from({ length: n }, (_, i) => i + 1))
+  const find = (fn) => CATEGORY_TEMPLATES.find(fn).id
+  const studio = find((t) => t.layout?.photos === 3)
+  const r = getGalleryEditorSlots(studio, upTo(4))
+  assert.deepEqual(r.slots.map((s) => s.id), ['gallery-1', 'gallery-2', 'gallery-3', 'gallery-4'])
+  assert.ok(r.slots[3].spec.aspect > 0)
+  assert.deepEqual(r.hidden, [])
+  assert.equal(getGalleryEditorSlots(studio, {}).slots.length, 3)
+  assert.deepEqual(getGalleryEditorSlots(studio, upTo(12)).hidden, [])
+
+  const hidden = (style, slots) => getGalleryEditorSlots(find((t) => !t.layout && t.style === style), slots).hidden
+  assert.deepEqual(hidden('brochure', upTo(11)), ['gallery-11'])
+  assert.deepEqual(hidden('editorial', upTo(10)), ['gallery-10'])
+  assert.deepEqual(hidden('creative', upTo(7)), ['gallery-7'])
+  assert.deepEqual(hidden('corporate', upTo(7)), ['gallery-7'])
+  assert.deepEqual(hidden('minimal', upTo(7)), ['gallery-7'])
+  assert.deepEqual(hidden('minimal', upTo(8)), [])
+  // Empty positions are skipped on the page, so a late slot can still be drawn.
+  assert.deepEqual(hidden('creative', fill(1, 9)), [])
 })
 
 test('legacy gallery lists seed the named gallery slots', () => {
